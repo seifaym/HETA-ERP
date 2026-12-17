@@ -1,0 +1,143 @@
+<odoo>
+    <!-- base.group_user is marked noupdate, so a record tag only works on a fresh install. -->
+    <function model="res.groups" name="write"
+              eval="[[ref('base.group_user')], {'implied_ids': [Command.link(ref('uom.group_uom'))]}]"/>
+    <record id="unit_form" model="ir.ui.view">
+        <field name="name">uom.uom.sales.form</field>
+        <field name="model">uom.uom</field>
+        <field name="inherit_id" ref="uom.uom_uom_view_form"/>
+        <field name="arch" type="xml">
+            <field name="name" position="after">
+                <field name="active" invisible="1"/>
+                <field name="vctr_allow_fractions"/>
+            </field>
+            <group name="uom_details" position="after">
+                <div class="text-muted">
+                    For an independent unit, leave the reference unit blank and the quantity at 1.
+                    Turn off fractional quantities to require whole numbers on new sales lines.
+                </div>
+            </group>
+        </field>
+    </record>
+    <record id="unit_list" model="ir.ui.view">
+        <field name="name">uom.uom.sales.list</field>
+        <field name="model">uom.uom</field>
+        <field name="inherit_id" ref="uom.uom_uom_view_list"/>
+        <field name="arch" type="xml">
+            <field name="name" position="after">
+                <field name="active" column_invisible="True"/>
+                <field name="vctr_allow_fractions"/>
+            </field>
+        </field>
+    </record>
+    <record id="unit_search" model="ir.ui.view">
+        <field name="name">uom.uom.sales.search</field>
+        <field name="model">uom.uom</field>
+        <field name="inherit_id" ref="uom.uom_uom_view_search"/>
+        <field name="arch" type="xml">
+            <filter name="inactive" position="before">
+                <filter name="whole" string="Whole numbers only" domain="[('vctr_allow_fractions', '=', False)]"/>
+                <filter name="fractional" string="Fractions allowed" domain="[('vctr_allow_fractions', '=', True)]"/>
+                <separator/>
+            </filter>
+        </field>
+    </record>
+    <record id="action_units" model="ir.actions.act_window">
+        <field name="name">Units of Measure</field>
+        <field name="path">sales-units</field>
+        <field name="res_model">uom.uom</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="uom.uom_uom_view_search"/>
+    </record>
+    <record id="sale.product_menu_catalog" model="ir.ui.menu">
+        <field name="group_ids" eval="[Command.link(ref('product.group_product_manager'))]"/>
+    </record>
+    <menuitem id="menu_sales_units" name="Units of Measure" parent="sale.product_menu_catalog"
+              action="action_units" groups="product.group_product_manager,base.group_system" sequence="20"/>
+
+    <record id="product_unit" model="ir.ui.view">
+        <field name="name">product.template.sales.unit</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='group_standard_price']/label[@for='list_price']" position="before">
+                <field name="uom_id" string="Unit" required="1" domain="[('active','=',True)]"
+                       options="{'no_quick_create': True}" placeholder="Choose a unit"/>
+            </xpath>
+            <xpath expr="//div[@name='list_price_per_uom_id']/field[@name='uom_id']" position="replace">
+                <field name="uom_name" readonly="1" class="oe_inline"/>
+            </xpath>
+            <xpath expr="//div[@name='standard_price_uom']/field[@name='uom_id']" position="replace">
+                <field name="uom_name" readonly="1" class="oe_inline" groups="uom.group_uom"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="sales_line_unit" model="ir.ui.view">
+        <field name="name">sale.order.product.unit</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//column[@name='sol_uom']/field[@name='product_uom_id']" position="attributes">
+                <attribute name="widget">many2one</attribute>
+                <attribute name="domain">[('active', '=', True)]</attribute>
+                <attribute name="invisible">display_type or is_downpayment or parent.state not in ('draft','sent') or parent.vctr_stage != 'draft'</attribute>
+                <attribute name="optional"/>
+            </xpath>
+            <xpath expr="//column[@name='sol_uom']/field[@name='product_uom_id']" position="after">
+                <field name="vctr_unit_label" readonly="1"
+                       invisible="display_type or is_downpayment or (parent.state in ('draft','sent') and parent.vctr_stage == 'draft')"/>
+            </xpath>
+            <xpath expr="//column[@name='sol_uom']" position="attributes">
+                <attribute name="width">110px</attribute>
+                <attribute name="string">Unit</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/form//field[@name='product_uom_id']" position="attributes">
+                <attribute name="widget">many2one</attribute>
+                <attribute name="domain">[('active', '=', True)]</attribute>
+                <attribute name="options">{'no_create': True, 'no_open': True}</attribute>
+                <attribute name="invisible">is_downpayment or parent.state not in ('draft','sent') or parent.vctr_stage != 'draft'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/form//field[@name='product_uom_id']" position="after">
+                <field name="vctr_unit_label" readonly="1"
+                       invisible="is_downpayment or (parent.state in ('draft','sent') and parent.vctr_stage == 'draft')"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/kanban//field[@name='product_uom_id']" position="replace">
+                <field name="vctr_unit_label"/>
+            </xpath>
+        </field>
+    </record>
+    <template id="unit_quote_report" inherit_id="sale.report_saleorder_document">
+        <xpath expr="//td[@name='td_combo_quantity']/span[@t-field='line.product_uom_id']" position="attributes">
+            <attribute name="t-field">line.vctr_unit_label</attribute>
+        </xpath>
+        <xpath expr="//td[@name='td_product_quantity']/span[@t-field='line.product_uom_id']" position="attributes">
+            <attribute name="t-field">line.vctr_unit_label</attribute>
+        </xpath>
+        <!-- A later catalog reassignment is not a packaging conversion. -->
+        <xpath expr="//td[@name='td_product_quantity']/span[t[@t-set='quantity_in_product_uom']]" position="replace"/>
+    </template>
+    <template id="unit_invoice_report" inherit_id="account.report_invoice_document">
+        <xpath expr="//td[@name='td_quantity']/span[@t-field='line.product_uom_id']" position="attributes">
+            <attribute name="t-field">line.vctr_unit_label</attribute>
+        </xpath>
+        <xpath expr="//td[@name='td_quantity']/span[t[@t-set='product_uom_qty']]" position="attributes">
+            <attribute name="t-if" add="not line.sale_line_ids" separator=" and "/>
+        </xpath>
+    </template>
+    <template id="unit_portal" inherit_id="sale.sale_order_portal_content">
+        <xpath expr="//span[@t-field='line.product_uom_id']" position="attributes">
+            <attribute name="t-field">line.vctr_unit_label</attribute>
+        </xpath>
+        <xpath expr="//span[@t-field='line.product_uom_id']" position="attributes">
+            <attribute name="t-field">line.vctr_unit_label</attribute>
+        </xpath>
+        <xpath expr="//span[@t-field='line.product_uom_id']" position="attributes">
+            <attribute name="t-field">line.vctr_unit_label</attribute>
+        </xpath>
+        <xpath expr="//span[@t-field='line.product_uom_id']" position="attributes">
+            <attribute name="t-field">line.vctr_unit_label</attribute>
+        </xpath>
+    </template>
+</odoo>

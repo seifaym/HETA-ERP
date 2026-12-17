@@ -1,0 +1,177 @@
+<odoo>
+    <record id="review_activity" model="mail.activity.type">
+        <field name="name">Sales approval</field>
+        <field name="res_model">sale.order</field>
+        <field name="icon">fa-check-square-o</field>
+    </record>
+    <record id="revision_activity" model="mail.activity.type">
+        <field name="name">Sales revision</field>
+        <field name="res_model">sale.order</field>
+        <field name="icon">fa-pencil</field>
+    </record>
+    <record id="return_review_form" model="ir.ui.view">
+        <field name="name">vctr.sale.return.form</field>
+        <field name="model">vctr.sale.return</field>
+        <field name="arch" type="xml">
+            <form string="Return for Changes">
+                <group>
+                    <field name="order_id" options="{'no_open': True}"/>
+                    <field name="recipient_id" options="{'no_open': True}"/>
+                    <field name="stage" invisible="1"/>
+                    <field name="note" required="1" default_focus="1"
+                           placeholder="Explain what needs to change before resubmission…"/>
+                </group>
+                <div class="text-muted mb-2" invisible="stage == 'order_review'">
+                    The quotation will return to draft. This clears approvals and any customer signature.
+                </div>
+                <div class="text-muted mb-2" invisible="stage != 'order_review'">
+                    The salesperson can replace the customer PO. The quotation stays approved.
+                </div>
+                <div class="text-muted">The salesperson will receive an Odoo notification. The note is internal.</div>
+                <footer>
+                    <button name="action_return" type="object" string="Return and Notify" class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="settings" model="ir.ui.view">
+        <field name="name">sale.settings.approval</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <setting id="sale_order_mandatory_product" position="replace">
+                <setting string="Catalog products required" help="Every quotation item must use an existing product. Sections and notes are allowed."/>
+                <setting string="Sales Approver" company_dependent="1" groups="base.group_system"
+                         help="This manager reviews both quotations and customer purchase orders.">
+                    <field name="vctr_manager_id" options="{'no_create': True}" placeholder="Choose a Sales manager"/>
+                    <div class="mt-2">
+                        <field name="vctr_allow_self_approval"/>
+                        <label for="vctr_allow_self_approval"/>
+                    </div>
+                </setting>
+            </setting>
+        </field>
+    </record>
+    <record id="order_form" model="ir.ui.view">
+        <field name="name">sale.order.approval</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@id='quotation_send_primary']" position="before">
+                <button name="action_request_quotation" type="object" string="Request Quotation Approval"
+                        class="btn-primary" invisible="state not in ('draft','sent') or vctr_stage != 'draft'"/>
+                <button name="action_approve_quotation" type="object" string="Approve Quotation"
+                        class="btn-primary" invisible="vctr_stage != 'quote_review' or not vctr_can_review"/>
+                <button name="action_request_order" type="object" string="Request Order Approval"
+                        invisible="vctr_stage != 'approved'" class="btn-primary"/>
+                <button name="action_return_review" type="object" string="Return for Changes"
+                        invisible="vctr_stage not in ('quote_review','order_review') or not vctr_can_review"/>
+                <button name="action_return_review" type="object" string="Revise Quotation"
+                        invisible="vctr_stage != 'approved' or not vctr_can_review"/>
+                <button name="action_revise_quotation" type="object" string="Revise Quotation"
+                        confirm="Clear approvals and any customer signature to edit this quotation?"
+                        invisible="state not in ('draft','sent') or vctr_stage == 'draft' or vctr_can_review"/>
+                <button name="sale.action_report_saleorder" type="action" string="Download Draft PDF"
+                        invisible="state not in ('draft','sent') or vctr_stage not in ('draft','quote_review')"/>
+            </xpath>
+            <xpath expr="//header/button[@name='sale.action_report_saleorder' and @data-hotkey='i']" position="attributes">
+                <attribute name="invisible">vctr_stage not in ('approved','order_review')</attribute>
+                <attribute name="string">Download Final PDF</attribute>
+            </xpath>
+            <xpath expr="//header/button[@id='action_confirm']" position="attributes">
+                <attribute name="invisible">vctr_stage != 'order_review' or not vctr_can_review</attribute>
+                <attribute name="string">Approve &amp; Confirm Order</attribute>
+                <attribute name="confirm">Approve this customer PO and convert the quotation to a sales order?</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='action_confirm' and not(@id)]" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <button id="quotation_send_primary" position="attributes">
+                <attribute name="invisible" add="vctr_stage in ('draft','quote_review')" separator=" or "/>
+            </button>
+            <button id="quotation_send" position="attributes">
+                <attribute name="invisible" add="state != 'sale' and vctr_stage in ('draft','quote_review')" separator=" or "/>
+            </button>
+            <button id="send_proforma_primary" position="attributes">
+                <attribute name="invisible" add="vctr_stage in ('draft','quote_review')" separator=" or "/>
+            </button>
+            <button id="send_proforma" position="attributes">
+                <attribute name="invisible" add="state != 'sale' and vctr_stage in ('draft','quote_review')" separator=" or "/>
+            </button>
+            <xpath expr="//group[@name='sale_header']" position="after">
+                <div class="alert alert-warning mb-3" role="alert" groups="sales_team.group_sale_salesman"
+                     invisible="not vctr_return_note or state == 'cancel'">
+                    <strong invisible="vctr_stage == 'approved'">Quotation returned for changes</strong>
+                    <strong invisible="vctr_stage != 'approved'">Customer PO returned for changes</strong>
+                    <field name="vctr_return_note" class="d-block mb-0 text-break" readonly="1"/>
+                </div>
+                <group name="vctr_approval" invisible="state == 'cancel'" groups="sales_team.group_sale_salesman">
+                    <group>
+                        <field name="vctr_stage" widget="badge" decoration-warning="vctr_stage in ('quote_review','order_review')"
+                               decoration-success="vctr_stage in ('approved','confirmed')"/>
+                        <field name="vctr_requester_id" invisible="vctr_stage not in ('quote_review','order_review')"/>
+                        <field name="vctr_quote_by" invisible="not vctr_quote_by"/>
+                        <field name="vctr_order_by" invisible="not vctr_order_by"/>
+                    </group>
+                    <group invisible="vctr_stage not in ('approved','order_review','confirmed')">
+                        <field name="vctr_po_name" invisible="1"/>
+                        <field name="vctr_po" filename="vctr_po_name" readonly="vctr_stage != 'approved'"/>
+                        <div colspan="2" class="text-muted" invisible="vctr_stage != 'approved' or vctr_po">
+                            Attach the customer's purchase order before requesting order approval.
+                        </div>
+                    </group>
+                </group>
+            </xpath>
+            <field name="order_line" position="attributes">
+                <attribute name="readonly" add="vctr_stage in ('quote_review','approved','order_review')" separator=" or "/>
+            </field>
+            <field name="partner_id" position="attributes">
+                <attribute name="readonly" add="vctr_stage != 'draft'" separator=" or "/>
+            </field>
+            <field name="validity_date" position="attributes">
+                <attribute name="readonly" add="vctr_stage != 'draft'" separator=" or "/>
+            </field>
+            <field name="payment_term_id" position="attributes">
+                <attribute name="readonly" add="vctr_stage in ('quote_review','approved','order_review')" separator=" or "/>
+            </field>
+            <field name="note" position="attributes">
+                <attribute name="readonly" add="vctr_stage in ('quote_review','approved','order_review')" separator=" or "/>
+            </field>
+            <field name="client_order_ref" position="attributes">
+                <attribute name="readonly" add="vctr_stage in ('order_review','confirmed')" separator=" or "/>
+            </field>
+            <xpath expr="//list[@name='sol_list']//field[@name='product_template_id']" position="attributes">
+                <attribute name="optional"/>
+                <attribute name="options">{'no_create': True}</attribute>
+            </xpath>
+            <xpath expr="//list[@name='sol_list']//field[@name='product_id']" position="attributes">
+                <attribute name="options">{'no_create': True}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/form//field[@name='product_id']" position="attributes">
+                <attribute name="options">{'no_create': True}</attribute>
+            </xpath>
+        </field>
+    </record>
+    <record id="order_list" model="ir.ui.view">
+        <field name="name">sale.order.approval.list</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.sale_order_tree"/>
+        <field name="arch" type="xml">
+            <field name="state" position="before">
+                <field name="vctr_stage" widget="badge" optional="show"
+                       decoration-warning="vctr_stage in ('quote_review','order_review')"
+                       decoration-success="vctr_stage in ('approved','confirmed')"/>
+            </field>
+        </field>
+    </record>
+    <template id="draft_report" inherit_id="sale.report_saleorder_document">
+        <xpath expr="//div[@id='informations']" position="before">
+            <div t-if="doc.state != 'sale' and doc.vctr_stage not in ('approved','order_review')"
+                 style="border: 2px solid #a64212; color: #a64212; font-weight: bold; padding: 8px; margin-bottom: 16px; text-align: center;">
+                DRAFT — Pending manager approval
+            </div>
+        </xpath>
+    </template>
+</odoo>

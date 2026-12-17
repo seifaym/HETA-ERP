@@ -1,0 +1,46 @@
+<odoo>
+    <function model="res.currency" name="write"
+              eval="[[ref('base.AED'), ref('base.USD'), ref('base.EUR'), ref('base.EGP')], {'active': True}]"/>
+    <record id="quotation_currency" model="ir.ui.view">
+        <field name="name">sale.order.quotation.currency</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='order_details']/field[@name='currency_id']" position="replace">
+                <field name="currency_id" options="{'no_open': True, 'no_create': True}"
+                       readonly="state not in ('draft','sent') or vctr_stage != 'draft'"/>
+                <field name="vctr_priced_in_id" invisible="1"/>
+            </xpath>
+            <xpath expr="//group[@name='order_details']/div/field[@name='pricelist_id']" position="attributes">
+                <attribute name="domain">[('company_id','in',[False, company_id]), ('currency_id','=',currency_id)]</attribute>
+                <attribute name="readonly" add="vctr_stage != 'draft'" separator=" or "/>
+            </xpath>
+            <xpath expr="//group[@name='sale_header']" position="after">
+                <div class="alert alert-warning" role="alert"
+                     invisible="not vctr_rate_warning or state not in ('draft','sent')">
+                    <field name="vctr_rate_warning" nolabel="1"/>
+                    <a href="/odoo/currencies" target="_blank" class="ms-2" groups="base.group_system">Manage exchange rates</a>
+                </div>
+            </xpath>
+            <field name="order_line" position="attributes">
+                <attribute name="readonly" add="bool(vctr_rate_warning) and state in ('draft','sent')" separator=" or "/>
+            </field>
+        </field>
+    </record>
+    <template id="sale_currency" inherit_id="sale.report_saleorder_document">
+        <xpath expr="//div[@id='informations']" position="inside">
+            <div class="col" name="quotation_currency">
+                <strong>Currency</strong>
+                <div t-field="doc.currency_id.name"/>
+            </div>
+        </xpath>
+    </template>
+    <template id="invoice_currency" inherit_id="account.report_invoice_document">
+        <xpath expr="//div[@id='informations']" position="inside">
+            <div class="col" t-if="o.invoice_line_ids.sale_line_ids" name="sale_invoice_currency">
+                <strong>Currency</strong>
+                <div t-field="o.currency_id.name"/>
+            </div>
+        </xpath>
+    </template>
+</odoo>
