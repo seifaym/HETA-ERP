@@ -1,0 +1,107 @@
+<templates xml:space="preserve">
+<t t-name="vctr_documents.Drive">
+ <t t-set="s" t-value="this.s"/>
+ <div class="o_action vctr_drive d-flex flex-row h-100" t-on-dragover.prevent="() => {}" t-on-drop.prevent="ev => this.upload(ev.dataTransfer.files)">
+  <aside class="p-3 border-end">
+   <h4 class="p-2">Documents</h4>
+   <button t-foreach="this.tabs" t-as="tab" t-key="tab" class="btn text-start w-100 my-1"
+     t-att-class="{'btn-primary': s.mode === tab}" t-on-click="() => this.go(0, tab)">
+     <i t-attf-class="fa fa-{{tab_value}} fa-fw me-2"/><t t-out="tab"/>
+   </button>
+  </aside>
+  <main class="flex-grow-1 p-4 overflow-auto">
+   <div class="d-flex flex-wrap gap-2 align-items-center mb-4">
+    <input type="search" class="form-control flex-grow-1 w-auto" placeholder="Search names, tags or owners"
+     t-att-value="s.query" t-on-input="ev => s.query = ev.target.value"/>
+    <button class="btn btn-secondary" t-on-click="() => s.grid = !s.grid" t-out="s.grid ? 'List' : 'Grid'"/>
+    <button class="btn btn-secondary" t-on-click="() => this.refresh()" title="Refresh"><i class="fa fa-refresh"/></button>
+    <button t-if="this.canAdd" class="btn btn-secondary" t-on-click="() => this.panel('folder')">+ New folder</button>
+    <label t-if="this.canAdd and s.parent" class="btn btn-primary">
+     <t t-out="s.busy ? 'Uploading…' : 'Upload files'"/>
+     <input hidden="hidden" type="file" multiple="multiple" t-on-change="ev => { this.upload(ev.target.files); ev.target.value = ''; }"/>
+    </label>
+   </div>
+   <h4 class="mb-3">
+    <button class="btn btn-link p-0 fs-4" t-on-click="() => this.go()" t-out="s.company"/>
+    <t t-if="s.query"> / Search results</t>
+    <t t-elif="s.mode !== 'Home'"> / <t t-out="s.mode"/></t>
+    <t t-else="" t-foreach="this.path(this.current)" t-as="part" t-key="part.id"> /
+     <button class="btn btn-link p-0 fs-4" t-on-click="() => this.go(part.id)" t-out="part.name"/>
+    </t>
+   </h4>
+   <t t-set="rows" t-value="this.visible"/>
+   <div t-if="!rows.length" class="text-center py-5 text-muted">
+    <i class="fa fa-folder-open-o fa-3x mb-3"/><h4>No items here</h4>
+    <p t-if="this.canAdd" t-out="s.parent ? 'Drop files here or choose Upload files (25 MB each).' : 'Create a folder, then use Share to grant access.'"/>
+    <p t-elif="!s.rows.length">Ask your administrator to share a folder with you.</p>
+   </div>
+   <div t-att-class="s.grid ? 'tiles' : 'd-grid gap-2'">
+    <article t-foreach="rows" t-as="r" t-key="r.id" class="border rounded bg-view p-3 position-relative">
+     <div class="d-flex gap-2 align-items-center">
+      <i t-att-class="r.folder ? 'fa fa-folder text-warning fa-2x' : 'fa fa-file-o text-primary fa-2x'"/>
+      <strong t-if="r.trash" t-out="r.name"/>
+      <button t-elif="r.folder" class="btn btn-link text-start fw-bold p-0" t-on-click="() => this.go(r.id)" t-out="r.name"/>
+      <a t-else="" class="fw-bold stretched-link" t-att-href="this.url(r)" t-on-click.prevent="() => this.openFile(r)" t-out="r.name"/>
+      <button t-if="!r.trash" class="btn ms-auto p-1" title="Favorite" t-on-click="() => this.change('star', r.id)"><i t-att-class="r.star ? 'fa fa-star text-warning' : 'fa fa-star-o'"/></button>
+     </div>
+     <div class="small text-muted my-2"><t t-out="r.owner"/> · <t t-out="r.date.slice(0,10)"/> <t t-if="!r.folder"> · <t t-out="this.size(r.size)"/></t></div>
+     <div t-if="r.tags" class="mb-2" t-out="r.tags"/>
+     <div class="d-flex gap-2 flex-wrap">
+      <button t-if="r.trash" class="btn btn-secondary btn-sm" t-on-click="() => this.change('restore',r.id)">Restore</button>
+      <t t-else="">
+       <a t-if="!r.folder" t-att-href="this.url(r)" class="btn btn-secondary btn-sm">Download</a>
+       <button t-if="!r.folder" class="btn btn-secondary btn-sm" t-on-click="() => this.panel('history',r)">Versions</button>
+       <button t-if="r.folder and r.level === 4" class="btn btn-secondary btn-sm" t-on-click="() => this.panel('permissions',r)">Share</button>
+       <button t-if="r.level >= 3" class="btn btn-secondary btn-sm" t-on-click="() => s.selected = s.selected === r.id ? 0 : r.id">Manage</button>
+      </t>
+     </div>
+     <div t-if="!r.trash and s.selected === r.id and r.level >= 3" class="mt-2 d-flex flex-wrap">
+      <label t-if="!r.folder" class="btn btn-link btn-sm">New version<input hidden="hidden" type="file" t-on-change="ev => { this.upload(ev.target.files, r.id); ev.target.value = ''; }"/></label>
+      <button t-foreach="['rename','tags','move','trash']" t-as="op" t-key="op" t-if="op !== 'move' or !r.folder or s.admin" class="btn btn-link btn-sm text-capitalize" t-on-click="() => this.panel(op,r)" t-out="op"/>
+     </div>
+    </article>
+   </div>
+  </main>
+  <div t-if="s.panel" class="overlay">
+   <form class="bg-view rounded p-4 shadow" t-on-submit.prevent="() => this.submit()">
+    <h4 class="text-capitalize" t-out="s.panel === 'folder' ? 'New folder' : s.panel"/>
+    <p t-if="s.row" t-out="s.row.name"/>
+    <div t-if="s.panel === 'unavailable'">
+     <p>Preview is unavailable for this format. Download the file to open it in its desktop app.</p>
+     <a class="btn btn-primary" t-att-href="this.url(s.row)">Download</a>
+    </div>
+    <t t-elif="s.panel === 'permissions'">
+     <label t-if="!s.root"><input type="checkbox" t-att-checked="s.restricted" t-on-change="ev => s.restricted = ev.target.checked"/> Replace inherited permissions</label>
+     <div t-if="s.restricted">
+      <p>Highest grant wins. Settings administrators always have access.</p>
+      <label t-foreach="s.choices" t-as="k" t-key="k" class="d-flex justify-content-between align-items-center gap-3 mb-2">
+       <t t-out="k_value"/>
+       <select class="form-select w-auto" t-on-change="ev => this.grant(k,ev)">
+        <option t-foreach="['No grant','Viewer','Contributor','Editor','Manager']" t-as="level" t-key="level" t-att-value="level_index" t-att-selected="(s.grants[k] || 0) === level_index" t-out="level"/>
+       </select>
+      </label>
+     </div>
+    </t>
+    <t t-elif="s.panel === 'history'">
+     <p t-foreach="s.history" t-as="v" t-key="v.id">
+      <a t-att-href="this.url(s.row,v.id)">Download v<t t-out="s.history.length - v_index"/></a> · <t t-out="v.author"/> · <t t-out="v.date"/> UTC · <t t-out="this.size(v.size)"/>
+     </p>
+    </t>
+    <p t-elif="s.panel === 'trash'">Move this item and its contents to Trash?</p>
+    <t t-elif="s.panel === 'move'">
+     <p>Inherited access will change to match the destination.</p>
+     <select class="form-select" required="required" t-att-value="s.value" t-on-input="ev => s.value = ev.target.value">
+      <option value="">Choose destination</option>
+      <option t-foreach="s.targets" t-as="dest" t-key="dest.id" t-att-value="dest.id" t-out="this.path(dest).map(p => p.name).join(' / ')"/>
+     </select>
+    </t>
+    <input t-else="" class="form-control" t-att-value="s.value" t-on-input="ev => s.value = ev.target.value" t-att-required="s.panel !== 'tags'" maxlength="240"/>
+    <footer class="mt-3 d-flex gap-2 justify-content-end">
+     <button type="button" class="btn btn-secondary" t-on-click="() => s.panel = ''">Close</button>
+     <button t-if="s.panel !== 'history' and s.panel !== 'unavailable'" type="submit" class="btn btn-primary" t-out="s.panel === 'trash' ? 'Move to trash' : 'Save'"/>
+    </footer>
+   </form>
+  </div>
+ </div>
+</t>
+</templates>

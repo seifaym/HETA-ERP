@@ -1,0 +1,61 @@
+<templates xml:space="preserve">
+ <t t-inherit="web.NavBar" t-inherit-mode="extension">
+  <xpath expr="//t[@t-call='web.NavBar.AppsMenu']" position="after">
+   <button t-if="this.currentApp and this.currentApp.xmlid !== 'vctr_home.home'" class="btn px-2 vctr_return" title="Home" aria-label="Home" t-on-click="() => this.menuService.selectMenu(this.menuService.getApps().find(m => m.xmlid === 'vctr_home.home'))">
+    <i class="fa fa-home fa-lg"/>
+   </button>
+  </xpath>
+ </t>
+ <t t-name="vctr_home.Home">
+  <t t-set="s" t-value="this.s"/>
+  <main t-attf-class="o_action vctr_home vh_{{s.theme}} overflow-auto" t-att-style="'--columns:' + s.columns">
+   <div class="vh_wrap">
+    <header>
+     <strong t-out="this.company"/>
+     <t t-if="!s.editing">
+      <input type="search" placeholder="Search apps" aria-label="Search apps" t-att-value="s.query" t-on-input="e => s.query = e.target.value"/>
+      <button class="vh_customize" t-on-click="() => {s.query = ''; s.editing = true;}"><i class="fa fa-sliders me-2"/>Customize</button>
+     </t>
+     <t t-else="">
+      <button t-on-click="() => this.reset()" t-att-disabled="s.saving">Reset</button>
+      <button t-on-click="() => Object.assign(s, this.saved, {editing:false})" t-att-disabled="s.saving">Cancel</button>
+      <button class="vh_save" t-on-click="() => this.save()" t-att-disabled="s.saving">Save</button>
+     </t>
+    </header>
+    <fieldset t-if="s.editing" t-att-disabled="s.saving" class="vh_options">
+     <label>Background
+      <select t-on-change="e => s.theme = e.target.value">
+       <option t-foreach="['Lilac','Sky','Mint','Slate']" t-as="theme" t-key="theme" t-att-selected="s.theme === theme" t-out="theme"/>
+      </select>
+     </label>
+     <label>Desktop columns
+      <select t-on-change="e => s.columns = Number(e.target.value)">
+       <option t-foreach="[4,5,6]" t-as="n" t-key="n" t-att-selected="s.columns === n" t-out="n"/>
+      </select>
+     </label>
+     <span>Drag tiles or use the arrows. Hidden apps stay in the app menu.</span>
+    </fieldset>
+    <t t-set="apps" t-value="this.visible"/>
+    <div class="vh_grid" t-att-inert="s.saving">
+     <div t-foreach="apps" t-as="app" t-key="app.key" class="vh_cell" t-att-data-app="app.key"
+       t-att-draggable="s.editing ? 'true' : 'false'" t-on-dragstart="e => e.dataTransfer.setData('application/x-vctr-app', app.key)"
+       t-on-dragover.prevent="() => {}" t-on-drop.prevent="e => s.editing and this.move(e.dataTransfer.getData('application/x-vctr-app'), app_index)">
+      <button class="vh_tile" t-att-title="app.name" t-att-disabled="s.editing" t-att-class="{'vh_hidden':s.hidden.includes(app.key)}" t-on-click="() => this.menu.selectMenu(app.menu)">
+       <span class="vh_icon">
+        <img t-if="app.src" t-att-src="app.src" draggable="false" alt=""/>
+        <span t-else="" t-out="app.name.slice(0,2)"/>
+       </span>
+       <span class="vh_label" t-out="app.name"/>
+      </button>
+      <div t-if="s.editing" class="vh_controls">
+       <button title="Move earlier" t-att-disabled="app_first" t-on-click="() => this.move(app.key,app_index-1)"><i class="fa fa-chevron-left"/></button>
+       <button t-on-click="() => this.toggle(app.key)" t-out="s.hidden.includes(app.key) ? 'Show' : 'Hide'"/>
+       <button title="Move later" t-att-disabled="app_last" t-on-click="() => this.move(app.key,app_index+1)"><i class="fa fa-chevron-right"/></button>
+      </div>
+     </div>
+    </div>
+    <p t-if="!apps.length" class="text-center" t-out="s.query ? 'No matching apps' : 'Choose Customize to show apps.'"/>
+   </div>
+  </main>
+ </t>
+</templates>

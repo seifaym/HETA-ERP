@@ -10,7 +10,7 @@ from .policy import EVENTS, METHODS, admin
 MODELS = {"quote": "sale.order", "order": "sale.order", "discount": "sale.order",
           "cost": "sale.order", "cancel": "sale.order", "won": "crm.lead", "po": "purchase.order",
           "expense": "hr.expense", "invoice": "account.move", "bill": "account.move",
-          "journal": "account.move", "payment": "account.payment", "archive": "hr.employee", "leave": "hr.leave",
+          "journal": "account.move", "payment": "account.payment", "archive": "hr.employee", "people": "vctr.service", "leave": "hr.leave",
           "done": "project.task", "transfer": "stock.picking"}
 
 
@@ -25,6 +25,9 @@ def terms(doc, event):
         amount = doc._amount()
         data = (doc.partner_id.id, doc.currency_id.id, doc.date_order, doc.amount_total,
                 [(l.id, l.product_id.id, l.write_date, l.price_unit, l.price_subtotal) for l in doc.order_line])
+    elif event == "people":
+        amount = doc.amount
+        data = (doc.employee_id.id, doc.name, doc.kind, doc.date, doc.hours, doc.details)
     elif event == "expense":
         amount = doc.total_amount
         data = (doc.employee_id.id, doc.date, doc.product_id.id, doc.currency_id.id,
@@ -241,7 +244,7 @@ class Case(models.Model):
         self.sudo().lock_for_update()
         if self.state != "pending" or not (admin(self.env) or self.requester_id == self.env.user):
             raise AccessError("Only Administrator or the requester can withdraw a pending request.")
-        if self.event in ("quote", "order", "po", "expense"):
+        if self.event in ("quote", "order", "po", "expense", "people"):
             doc = self._doc()
             doc.check_access("write")
             self._close("superseded", "Withdrawn for revision")
@@ -294,7 +297,7 @@ class Case(models.Model):
                 case._wait(remaining[:1] if case.method == "sequence" else remaining)
                 return True
         case._close(decision, note)
-        if case.event in ("quote", "order", "po", "expense"):
+        if case.event in ("quote", "order", "po", "expense", "people"):
             doc._group_result(case.event, decision, note)
         return True
 

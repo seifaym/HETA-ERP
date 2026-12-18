@@ -14,7 +14,7 @@ TRANSACTIONS = {
     "purchase": [("po", "Purchase order")],
     "expense": [("expense", "Expense")],
     "account": [("invoice", "Customer invoice"), ("bill", "Vendor bill"), ("journal", "Journal entry"), ("payment", "Payment")],
-    "hr": [("archive", "Archive employee")],
+    "hr": [("archive", "Archive employee"), ("people", "HR service request")],
     "leave": [("leave", "Time off validation")],
     "project": [("done", "Task completion")],
     "stock": [("transfer", "Inventory transfer")],

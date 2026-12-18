@@ -1,0 +1,7 @@
+id,name,model_id,group_id/id,operation,domain
+labour_hr,HR labour,vctr.labour,hr.group_hr_manager,crud,
+labour_company,Company labour,vctr.labour,,crud,"[('company_id','in',company_ids)]"
+history_hr,HR history,vctr.history,hr.group_hr_user,cr,
+history_company,Company history,vctr.history,,crud,"[('company_id','in',company_ids)]"
+custody_own,My assets,vctr.task,base.group_user,r,"[('employee_id.user_id','=',user.id),('phase','=','asset')]"
+scan_hr,HR scan,vctr.scan,hr.group_hr_user,crud,

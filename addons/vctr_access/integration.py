@@ -12,6 +12,7 @@ SCOPE = {
     "purchase.order.line": ("purchase", "order_id.user_id"),
     "hr.expense": ("expense", "employee_id.user_id"), "hr.leave": ("leave", "user_id"),
     "hr.employee": ("hr", "user_id"), "hr.version": ("hr", "employee_id.user_id"),
+    "vctr.labour": ("hr", "employee_id.user_id"), "vctr.history": ("hr", "employee_id.user_id"),
     "vctr.document": ("hr", "employee_id.user_id"), "vctr.file": ("hr", "document_id.employee_id.user_id"),
     "account.move": ("account", "create_uid"), "account.move.line": ("account", "move_id.create_uid"),
     "account.payment": ("account", "create_uid"), "project.task": ("project", "user_ids"),
@@ -81,6 +82,8 @@ class Request(models.TransientModel):
         doc = self.env[MODELS[self.event]].browse(self.env.context.get("active_id")).exists()
         doc.ensure_one()
         doc.check_access("write")
+        if self.event == "people":
+            return doc.action_submit()
         if self.event in ("quote", "order", "po", "expense"):
             if self.event in ("quote", "order"):
                 stage = "quote_review" if self.event == "quote" else "order_review"

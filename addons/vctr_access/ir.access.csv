@@ -21,3 +21,6 @@ role_preview,Preview roles,vctr.role.preview,base.group_system,r,
 role_company,Role company,vctr.role,,crud,"[('company_id','in',company_ids)]"
 role_line_company,Line company,vctr.role.line,,crud,"[('company_id','in',company_ids)]"
 grant_company,Grant company,vctr.grant,,crud,"[('company_id','in',company_ids)]"
+service_own,Employee services,vctr.service,base.group_user,cru,"[('employee_id.user_id','=',user.id)]"
+service_hr,HR services,vctr.service,hr.group_hr_user,r,
+service_company,Company services,vctr.service,,crud,"[('company_id','in',company_ids)]"
