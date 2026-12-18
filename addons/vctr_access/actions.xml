@@ -1,0 +1,74 @@
+<odoo>
+    <record id="submit_sale_order" model="ir.actions.act_window">
+        <field name="name">Request group approval</field>
+        <field name="binding_model_id" ref="sale.model_sale_order"/>
+        <field name="binding_view_types">form</field>
+        <field name="res_model">vctr.submit</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+    <record id="submit_purchase_order" model="ir.actions.act_window">
+        <field name="name">Request group approval</field>
+        <field name="binding_model_id" ref="purchase.model_purchase_order"/>
+        <field name="binding_view_types">form</field>
+        <field name="res_model">vctr.submit</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+    <record id="submit_hr_expense" model="ir.actions.act_window">
+        <field name="name">Request group approval</field>
+        <field name="binding_model_id" ref="hr_expense.model_hr_expense"/>
+        <field name="binding_view_types">form</field>
+        <field name="res_model">vctr.submit</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+    <record id="submit_hr_employee" model="ir.actions.act_window">
+        <field name="name">Request group approval</field>
+        <field name="binding_model_id" ref="hr.model_hr_employee"/>
+        <field name="binding_view_types">form</field>
+        <field name="res_model">vctr.submit</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+    <record id="submit_hr_leave" model="ir.actions.act_window">
+        <field name="name">Request group approval</field>
+        <field name="binding_model_id" ref="hr_holidays.model_hr_leave"/>
+        <field name="binding_view_types">form</field>
+        <field name="res_model">vctr.submit</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+    <record id="submit_account_move" model="ir.actions.act_window">
+        <field name="name">Request group approval</field>
+        <field name="binding_model_id" ref="account.model_account_move"/>
+        <field name="binding_view_types">form</field>
+        <field name="res_model">vctr.submit</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+    <record id="submit_crm_lead" model="ir.actions.act_window">
+        <field name="name">Request group approval</field>
+        <field name="binding_model_id" ref="crm.model_crm_lead"/>
+        <field name="binding_view_types">form</field>
+        <field name="res_model">vctr.submit</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+    <record id="submit_project_task" model="ir.actions.act_window">
+        <field name="name">Request group approval</field>
+        <field name="binding_model_id" ref="project.model_project_task"/>
+        <field name="binding_view_types">form</field>
+        <field name="res_model">vctr.submit</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+    <record id="submit_account_payment" model="ir.actions.act_window">
+        <field name="name">Request group approval</field>
+        <field name="binding_model_id" ref="account.model_account_payment"/>
+        <field name="binding_view_types">form</field>
+        <field name="res_model">vctr.submit</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

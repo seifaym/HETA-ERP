@@ -1,0 +1,15 @@
+id,name,model_id,group_id/id,operation,domain
+access_category,HR category,vctr.category,hr.group_hr_user,cru,
+access_document,HR document,vctr.document,hr.group_hr_user,cru,
+company_document,Company document,vctr.document,,crud,"[('company_id','in',company_ids)]"
+access_file,HR file,vctr.file,hr.group_hr_user,cr,
+company_file,Company file,vctr.file,,crud,"[('company_id','in',company_ids)]"
+access_authority,HR authority,vctr.authority,hr.group_hr_user,cru,
+company_authority,Company authority,vctr.authority,,crud,"[('company_id','in',company_ids)]"
+access_task,HR task,vctr.task,hr.group_hr_user,cru,
+company_task,Company task,vctr.task,,crud,"[('company_id','in',company_ids)]"
+access_review,HR review,vctr.review,hr.group_hr_user,cru,
+company_review,Company review,vctr.review,,crud,"[('company_id','in',company_ids)]"
+reviewer,Assigned reviewer,vctr.review,base.group_user,ru,"[('reviewer_id','=',user.id)]"
+access_sales_return,Return assigned reviews,vctr.sale.return,sales_team.group_sale_salesman_all_leads,crud,
+assigned_task,Assigned tasks,vctr.task,base.group_user,ru,"[('owner_id','=',user.id)]"

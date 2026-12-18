@@ -90,7 +90,10 @@ class SaleOrder(models.Model):
                 order._reset_review()
         return super().write(vals)
 
-    def _review_access(self, stages, *, manager_only=False):
+    def _review_manager(self, manager_only):
+        return self.company_id._sales_approver()
+
+    def _check_review_stage(self, stages):
         self.ensure_one()
         self.check_access("write")
         if not self.env.user.has_group("sales_team.group_sale_salesman"):
@@ -98,7 +101,10 @@ class SaleOrder(models.Model):
         self.lock_for_update()
         if self.state not in QUOTATION_STATES or self.vctr_stage not in stages:
             raise UserError(self.env._("This quotation is not at the required approval stage."))
-        manager = self.company_id._sales_approver()
+
+    def _review_access(self, stages, *, manager_only=False):
+        self._check_review_stage(stages)
+        manager = self._review_manager(manager_only)
         if manager_only and (manager.id != self.env.uid or not self.vctr_can_review):
             raise AccessError(self.env._("Only the designated manager can review this request."))
         return manager
@@ -116,12 +122,15 @@ class SaleOrder(models.Model):
         manager = self._review_access(("draft",) if stage == "quote_review" else ("approved",))
         if manager.id == self.env.uid and not self.company_id.sudo().vctr_allow_self_approval:
             raise UserError(self.env._("A different salesperson must submit the request."))
+        self._start_review(stage)
+        self.activity_schedule(ACTIVITY, user_id=manager.id, summary=summary)
+
+    def _start_review(self, stage):
         self._check_items()
         if stage == "order_review":
             self._check_po()
         self.activity_unlink([REVISION])
         super().write({"vctr_stage": stage, "vctr_requester_id": self.env.uid, "vctr_return_note": False})
-        self.activity_schedule(ACTIVITY, user_id=manager.id, summary=summary)
 
     def action_request_quotation(self):
         self._request_review("quote_review", self.env._("Review quotation"))

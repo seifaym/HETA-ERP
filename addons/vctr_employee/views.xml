@@ -1,0 +1,247 @@
+<odoo>
+    <record id="employee_profile" model="ir.ui.view">
+        <field name="name">hr.employee.vctr.profile</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/notebook" position="inside">
+                <page string="Documents" groups="hr.group_hr_user">
+                    <group><field name="vctr_missing" string="Missing required categories" readonly="1"/></group>
+                    <field name="vctr_documents" context="{'default_employee_id': id}"/>
+                </page>
+                <page string="Access &amp; Authority" groups="hr.group_hr_user">
+                    <field name="vctr_matrix" readonly="1"/>
+                    <separator string="Proposals and history"/>
+                    <field name="vctr_requests" context="{'default_employee_id': id, 'default_company_id': company_id}"/>
+                </page>
+                <page string="Compensation" groups="hr.group_hr_user">
+                    <group>
+                        <group string="Employment">
+                            <field name="vctr_number"/><field name="vctr_probation"/>
+                            <field name="contract_date_start"/><field name="contract_date_end"/>
+                            <field name="wage" readonly="1" string="Contract wage"/>
+                        </group>
+                        <group string="Monthly breakdown">
+                            <field name="vctr_basic"/><field name="vctr_housing"/>
+                            <field name="vctr_transport"/><field name="vctr_other"/>
+                            <field name="vctr_total" readonly="1"/>
+                        </group>
+                    </group>
+                </page>
+                <page string="Lifecycle &amp; Assets" groups="hr.group_hr_user">
+                    <separator string="Equipment assigned in Maintenance" groups="maintenance.group_equipment_manager"/>
+                    <field name="equipment_ids" readonly="1" groups="maintenance.group_equipment_manager">
+                        <list><field name="name"/><field name="serial_no"/><field name="assign_date"/></list>
+                    </field>
+                    <separator string="Checklists and asset returns"/>
+                    <button string="Add onboarding tasks" type="object" name="action_vctr_checklist" context="{'phase':'join'}"/>
+                    <button string="Add offboarding tasks" type="object" name="action_vctr_checklist" context="{'phase':'exit'}"/>
+                    <field name="vctr_tasks" context="{'default_employee_id': id}">
+                        <list editable="bottom" delete="0">
+                            <field name="phase"/><field name="name"/><field name="equipment_id"/>
+                            <field name="owner_id"/><field name="deadline"/><field name="done"/>
+                        </list>
+                    </field>
+                </page>
+                <page string="Performance" groups="hr.group_hr_user">
+                    <field name="vctr_reviews" context="{'default_employee_id': id}"/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+    <record id="doc_list" model="ir.ui.view">
+        <field name="name">vctr.document.list</field><field name="model">vctr.document</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="status in ('expired','missing')" decoration-warning="status == 'expiring'">
+                <field name="employee_id"/><field name="category_id"/><field name="number"/>
+                <field name="issued"/><field name="expiry"/><field name="status" widget="badge"/>
+            </list>
+        </field>
+    </record>
+    <record id="doc_form" model="ir.ui.view">
+        <field name="name">vctr.document.form</field><field name="model">vctr.document</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_renew" string="Renew" type="object" invisible="not id or not active" class="btn-primary"/>
+                    <field name="status" widget="badge"/>
+                </header>
+                <sheet>
+                    <field name="active" invisible="1"/>
+                    <group>
+                        <group><field name="employee_id" readonly="id"/><field name="category_id" readonly="not active"/>
+                        <field name="number" readonly="not active"/></group>
+                        <group><field name="issued" readonly="not active"/><field name="expiry" readonly="not active"/>
+                        <field name="previous_id" invisible="not previous_id"/></group>
+                    </group>
+                    <field name="files" readonly="not active">
+                        <list editable="bottom" delete="0">
+                            <field name="name" readonly="id"/><field name="content" filename="name" readonly="id"/>
+                            <button name="action_preview" string="Preview" type="object" invisible="not id"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="doc_search" model="ir.ui.view">
+        <field name="name">vctr.document.search</field><field name="model">vctr.document</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="employee_id"/><field name="category_id"/>
+                <filter name="missing" string="Missing file" domain="[('status','=','missing')]"/>
+                <filter name="expired" string="Expired" domain="[('status','=','expired')]"/>
+                <filter name="expiring" string="Due within 90 days" domain="[('status','=','expiring')]"/>
+                <separator/>
+                <filter name="history" string="Archived" domain="[('active','=',False)]"/>
+                <filter name="by_category" string="Category" context="{'group_by':'category_id'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="authority_list" model="ir.ui.view">
+        <field name="name">vctr.authority.list</field><field name="model">vctr.authority</field>
+        <field name="arch" type="xml">
+            <list decoration-warning="state == 'pending'" decoration-muted="state in ('rejected','superseded')">
+                <field name="kind"/><field name="employee_id"/><field name="job_id"/><field name="module"/>
+                <field name="role"/><field name="mode"/><field name="amount"/>
+                <field name="create_uid"/><field name="reviewer_id"/><field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+    <record id="authority_form" model="ir.ui.view">
+        <field name="name">vctr.authority.form</field><field name="model">vctr.authority</field>
+        <field name="arch" type="xml">
+            <form duplicate="0">
+                <header>
+                    <field name="can_review" invisible="1"/>
+                    <button name="action_approve" string="Approve" class="btn-primary" type="object" invisible="not id or not can_review" confirm="Apply these changes?"/>
+                    <button name="action_reject" string="Reject" type="object" invisible="not id or not can_review"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-info" role="alert" invisible="id">Administrator reviews employee permissions. A separate Managing Director reviews departures and company routing changes.</div>
+                    <group>
+                        <group>
+                            <field name="company_id" readonly="id"/><field name="kind" readonly="id"/>
+                            <field name="employee_id" readonly="id" invisible="kind in ('template','enable','disable')"/>
+                            <field name="job_id" readonly="id" invisible="kind not in ('template','assignment')"/>
+                            <field name="manager_id" readonly="id" invisible="kind != 'assignment'"/>
+                            <field name="user_id" invisible="not user_id"/>
+                            <field name="module" readonly="id" invisible="kind not in ('override','template','inherit','delegate')"/>
+                        </group>
+                        <group>
+                            <field name="role" readonly="id" invisible="kind not in ('override','template')"/>
+                            <field name="mode" readonly="id" invisible="kind not in ('override','template') or module not in ('sale','purchase','expense')"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="amount" readonly="id" invisible="mode != 'limit'"/>
+                            <field name="approver_id" string="Alternate approver / delegate / successor" readonly="id" invisible="kind not in ('override','template','delegate','depart')"/>
+                            <field name="start" readonly="id" invisible="kind != 'delegate'"/><field name="end" readonly="id" invisible="kind != 'delegate'"/>
+                            <field name="departure" readonly="id" invisible="kind != 'depart'"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-warning" role="alert" invisible="kind != 'depart'">
+                        This will disable the linked login and archive the employee. Select a successor for open tasks and approval routing.
+                    </div>
+                    <div class="alert alert-info" role="alert" invisible="kind not in ('override','template')">
+                        HR roles grant confidential document access. Time Off roles may imply HR access.
+                        None removes managed application groups. Standard employee self-service remains available.
+                    </div>
+                    <group>
+                        <field name="notes" readonly="id"/>
+                        <field name="rejection" readonly="not can_review or not id"/>
+                    </group>
+                    <group string="Audit history" invisible="not id">
+                        <field name="prior_id"/><field name="create_uid"/><field name="create_date"/>
+                        <field name="reviewer_id"/><field name="reviewed"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="purchase_review" model="ir.ui.view">
+        <field name="name">purchase.order.vctr.review</field><field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <button name="button_approve" position="after">
+                <button name="button_approve" type="object" string="Approve assigned order" invisible="state != 'to approve' or not vctr_reviewer" groups="purchase.group_purchase_user,!purchase.group_purchase_manager"/>
+                <field name="vctr_reviewer" invisible="1"/>
+            </button>
+        </field>
+    </record>
+    <menuitem id="menu_people" name="People Operations" parent="hr.menu_hr_root" sequence="35"/>
+    <record id="people_dashboard" model="ir.ui.view">
+        <field name="name">hr.employee.vctr.dashboard</field><field name="model">hr.employee</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" default_order="name">
+                <field name="name"/><field name="department_id"/><field name="parent_id"/>
+                <field name="vctr_missing" string="Missing required categories" decoration-danger="vctr_missing"/>
+                <field name="vctr_incomplete" decoration-danger="vctr_incomplete > 0"/>
+                <field name="vctr_expired" decoration-danger="vctr_expired > 0"/>
+                <field name="vctr_expiring" decoration-warning="vctr_expiring > 0"/>
+                <field name="vctr_open" decoration-info="vctr_open > 0"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_dashboard" model="ir.actions.act_window">
+        <field name="name">Employee overview</field>
+        <field name="res_model">hr.employee</field>
+        <field name="view_id" ref="people_dashboard"/>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_dashboard" parent="menu_people" action="action_dashboard" groups="hr.group_hr_user" sequence="1"/>
+    <record id="task_list" model="ir.ui.view">
+        <field name="name">vctr.task.list</field><field name="model">vctr.task</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="done" decoration-danger="not done and deadline and deadline &lt; today">
+                <field name="employee_id"/><field name="phase"/><field name="name"/><field name="equipment_id"/>
+                <field name="owner_id"/><field name="deadline"/><field name="done"/>
+            </list>
+        </field>
+    </record>
+    <record id="category_list" model="ir.ui.view">
+        <field name="name">vctr.category.list</field><field name="model">vctr.category</field>
+        <field name="arch" type="xml">
+            <list editable="bottom"><field name="name"/><field name="required"/></list>
+        </field>
+    </record>
+    <record id="review_list" model="ir.ui.view">
+        <field name="name">vctr.review.list</field><field name="model">vctr.review</field>
+        <field name="arch" type="xml">
+            <list><field name="employee_id"/><field name="name"/><field name="reviewer_id"/><field name="rating"/></list>
+        </field>
+    </record>
+    <record id="review_form" model="ir.ui.view">
+        <field name="name">vctr.review.form</field><field name="model">vctr.review</field>
+        <field name="arch" type="xml">
+            <form><sheet>
+                <group><field name="employee_id"/><field name="name"/><field name="reviewer_id"/></group>
+                <group><field name="objectives"/><field name="assessment"/><field name="rating"/><field name="development"/></group>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="action_document" model="ir.actions.act_window">
+        <field name="name">Document compliance</field><field name="res_model">vctr.document</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_document" parent="menu_people" action="action_document"/>
+    <record id="action_category" model="ir.actions.act_window">
+        <field name="name">Document categories</field><field name="res_model">vctr.category</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_category" parent="menu_people" action="action_category"/>
+    <record id="action_authority" model="ir.actions.act_window">
+        <field name="name">Authority requests</field><field name="res_model">vctr.authority</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_authority" parent="menu_people" action="action_authority"/>
+    <record id="action_task" model="ir.actions.act_window">
+        <field name="name">Lifecycle tasks</field><field name="res_model">vctr.task</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_task" parent="menu_people" action="action_task"/>
+    <record id="action_review" model="ir.actions.act_window">
+        <field name="name">Performance reviews</field><field name="res_model">vctr.review</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_review" parent="menu_people" action="action_review"/>
+</odoo>

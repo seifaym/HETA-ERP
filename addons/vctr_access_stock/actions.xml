@@ -1,0 +1,10 @@
+<odoo>
+    <record id="submit_stock_picking" model="ir.actions.act_window">
+        <field name="name">Request group approval</field>
+        <field name="binding_model_id" ref="stock.model_stock_picking"/>
+        <field name="binding_view_types">form</field>
+        <field name="res_model">vctr.submit</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

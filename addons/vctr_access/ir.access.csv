@@ -1,0 +1,23 @@
+id,name,model_id,group_id/id,operation,domain
+group_manage,Manage approval groups,vctr.group,base.group_system,cru,
+member_manage,Manage membership,vctr.member,base.group_system,cru,
+flow_manage,Manage workflows,vctr.flow,base.group_system,cru,
+audit_read,Audit history,vctr.audit,base.group_system,r,
+baseline_read,Original roles,vctr.baseline,base.group_system,r,
+case_participant,Review participants,vctr.case,base.group_user,r,"[('participant_ids','in',[user.id])]"
+case_admin,Administrator oversight,vctr.case,base.group_system,r,
+reason,Approval reason,vctr.reason,base.group_user,crud,
+submit,Submit for review,vctr.submit,base.group_user,crud,
+company_group,Scope group,vctr.group,,crud,"[('company_id','in',company_ids)]"
+company_member,Scope member,vctr.member,,crud,"[('company_id','in',company_ids)]"
+company_flow,Scope flow,vctr.flow,,crud,"[('company_id','in',company_ids)]"
+company_audit,Scope audit,vctr.audit,,crud,"[('company_id','in',company_ids)]"
+company_case,Scope case,vctr.case,,crud,"[('company_id','in',company_ids)]"
+role_admin,Role definitions,vctr.role,base.group_system,cru,
+role_line_admin,Role matrix,vctr.role.line,base.group_system,crud,
+role_grants,Applied grants,vctr.grant,base.group_system,r,
+role_select,Select roles,vctr.role.edit,base.group_system,crud,
+role_preview,Preview roles,vctr.role.preview,base.group_system,r,
+role_company,Role company,vctr.role,,crud,"[('company_id','in',company_ids)]"
+role_line_company,Line company,vctr.role.line,,crud,"[('company_id','in',company_ids)]"
+grant_company,Grant company,vctr.grant,,crud,"[('company_id','in',company_ids)]"
