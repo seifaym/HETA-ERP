@@ -1,6 +1,6 @@
 .vctr_drive {
     article .stretched-link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
-    article .btn { position: relative; z-index: 2; }
+    article .btn:not(.stretched-link) { position: relative; z-index: 2; }
     aside { width: 190px; flex-shrink: 0; }
     main { min-width: 0; background: var(--o-gray-100); }
     .tiles { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(Min(100%, 270px), 1fr)); }

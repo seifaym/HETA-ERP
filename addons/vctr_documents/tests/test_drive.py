@@ -28,8 +28,11 @@ class TestDrive(HttpCase):
         return Drive(self.env(user=self.user)).execute(*args, **kwargs)
 
     def test_permissions(self):
+        folders = self.env["vctr.document.item"].with_user(self.user)
+        self.assertFalse(folders._has_home_access())
         self.assertFalse(self.run_as_reader("list")["rows"])
         self.share(1)
+        self.assertTrue(folders._has_home_access())
         self.assertEqual(len(self.run_as_reader("list")["rows"]), 3)
         with self.assertRaises(AccessError):
             self.run_as_reader("folder", parent=self.root, name="Denied")
@@ -103,7 +106,8 @@ class TestDrive(HttpCase):
                 find('Save').click();
                 for(let i=0;i<50 && !find('Browser folder');i++) await pause();
                 if (!find('Browser folder')) throw Error('Folder missing');
-                find('Share').click();
+                const share = find('Share').getBoundingClientRect();
+                document.elementFromPoint(share.x + share.width/2, share.y + share.height/2).click();
                 for(let i=0;i<50 && !document.querySelector('.vctr_drive select');i++) await pause();
                 if (!document.querySelector('.vctr_drive select')) throw Error('Missing grants');
                 const select = document.querySelector('.vctr_drive select');
@@ -111,7 +115,23 @@ class TestDrive(HttpCase):
                 select.dispatchEvent(new Event('change', {bubbles: true}));
                 find('Save').click();
                 for(let i=0;i<50 && find('Save');i++) await pause();
-                find('Browser folder').click();
+                const clickAtCenter = el => {
+                    const rect = el.getBoundingClientRect();
+                    document.elementFromPoint(rect.x + rect.width/2, rect.y + rect.height/2).click();
+                };
+                const folderCard = () => find('Browser folder').closest('article');
+                clickAtCenter(folderCard().querySelector('.fa-folder'));
+                await pause();
+                const opened = () => document.querySelector('.vctr_drive main h4')
+                    .textContent.includes('Browser folder');
+                if (!opened()) throw Error('Folder icon did not open folder');
+                find('Home').click();
+                await pause();
+                find('List').click();
+                await pause();
+                clickAtCenter(folderCard().querySelector('.text-muted'));
+                await pause();
+                if (!opened()) throw Error('List row did not open folder');
                 await pause();
                 const transfer = new DataTransfer();
                 transfer.items.add(new File(['test'], 'Example.txt'));

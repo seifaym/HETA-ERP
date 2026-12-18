@@ -54,7 +54,7 @@
       </div>
      </div>
     </div>
-    <p t-if="!apps.length" class="text-center" t-out="s.query ? 'No matching apps' : 'Choose Customize to show apps.'"/>
+    <p t-if="!apps.length" class="text-center" t-out="s.query ? 'No matching apps' : this.apps.length ? 'Choose Customize to show apps.' : 'No Home icons are available. Contact your administrator.'"/>
    </div>
   </main>
  </t>

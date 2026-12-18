@@ -1,3 +1,5 @@
+from odoo import Command
+from odoo.exceptions import AccessError
 from odoo.tests import HttpCase, new_test_user, tagged
 
 
@@ -11,6 +13,52 @@ class TestHome(HttpCase):
         self.assertEqual(model.with_user(a).load_layout()["theme"], "Mint")
         self.assertFalse(model.with_user(b).load_layout())
         self.assertFalse(model.with_user(b).has_access("read"))
+
+    def test_icon_rules(self):
+        admin = self.env.ref("base.user_admin")
+        user = new_test_user(self.env, login="icon_user", groups="base.group_user,base.group_user_regular")
+        layout = self.env["vctr.home.layout"].with_user(user)
+        discuss = self.env.ref("mail.menu_root_discuss")
+        settings = self.env.ref("base.menu_administration")
+        self.assertIn(discuss.id, layout.home_icons())
+        self.assertNotIn(settings.id, layout.home_icons())
+        user.with_user(admin).write({
+            "home_icon_mode": "selected",
+            "home_icon_ids": [Command.set([discuss.id, settings.id])],
+        })
+        self.assertEqual(layout.home_icons(), [discuss.id])
+        self.assertEqual(user.with_user(admin).home_icon_preview, discuss.name)
+        with self.assertRaises(AccessError):
+            user.with_user(user).write({"home_icon_mode": "auto"})
+        user.with_user(admin).write({"home_icon_ids": [Command.clear()]})
+        self.assertEqual(layout.home_icons(), [])
+        layout.save_layout([], [], "Sky", 4)
+        self.assertEqual(layout.home_icons(), [])
+
+    def test_new_user_form(self):
+        self.browser_js("/odoo/users/new", """
+            (async () => {
+                const wait = async selector => {
+                    for (let i=0; i<60; i++) {
+                        const el = document.querySelector(selector);
+                        if (el) return el;
+                        await new Promise(resolve => setTimeout(resolve,100));
+                    }
+                    throw Error(selector);
+                };
+                (await wait('[name="home_icons"]')).click();
+                (await wait('[name="home_icon_mode"] input[data-value="selected"]')).click();
+                const checkbox = await wait('[name="home_icon_ids"] input[type="checkbox"]');
+                checkbox.click();
+                const names = document.querySelector('[name="home_icon_ids"]').textContent;
+                if (!names.includes("Discuss") || names.includes("Settings /")) throw Error(names);
+                await new Promise(resolve => setTimeout(resolve,600));
+                if (!checkbox.checked) throw Error("Selection lost");
+                (await wait(".o_form_button_cancel")).click();
+                await new Promise(resolve => setTimeout(resolve,500));
+                console.log("test successful");
+            })();
+        """, login="admin", timeout=20)
 
     def test_home(self):
         self.browser_js("/odoo", """

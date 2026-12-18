@@ -1,0 +1,34 @@
+<odoo>
+    <record id="users_home" model="ir.ui.view">
+        <field name="name">res.users.home.icons</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <page name="access_rights" position="after">
+                <page name="home_icons" string="Home Icons" groups="base.group_system" invisible="share">
+                    <group>
+                        <field name="home_icon_mode" widget="radio"/>
+                        <field name="home_icon_preview" invisible="not id"/>
+                    </group>
+                    <p class="text-muted">Save and reopen to check the user's Home page, including personal hidden icons. Access Rights controls permissions. Selecting an icon cannot grant access.</p>
+                    <group invisible="home_icon_mode != 'selected'">
+                        <field name="home_icon_ids" widget="many2many_checkboxes"/>
+                    </group>
+                </page>
+            </page>
+        </field>
+    </record>
+    <record id="users_simple_home" model="ir.ui.view">
+        <field name="name">res.users.simple.home.icons</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_simple_form"/>
+        <field name="arch" type="xml">
+            <group name="access_groups" position="after">
+                <group groups="base.group_system">
+                    <field name="home_icon_mode" widget="radio"/>
+                    <field name="home_icon_ids" widget="many2many_checkboxes" invisible="home_icon_mode != 'selected'"/>
+                </group>
+            </group>
+        </field>
+    </record>
+</odoo>

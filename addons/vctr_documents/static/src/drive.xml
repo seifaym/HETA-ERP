@@ -40,7 +40,7 @@
      <div class="d-flex gap-2 align-items-center">
       <i t-att-class="r.folder ? 'fa fa-folder text-warning fa-2x' : 'fa fa-file-o text-primary fa-2x'"/>
       <strong t-if="r.trash" t-out="r.name"/>
-      <button t-elif="r.folder" class="btn btn-link text-start fw-bold p-0" t-on-click="() => this.go(r.id)" t-out="r.name"/>
+      <button t-elif="r.folder" class="btn btn-link text-start fw-bold p-0 stretched-link position-static" t-on-click="() => this.go(r.id)" t-out="r.name"/>
       <a t-else="" class="fw-bold stretched-link" t-att-href="this.url(r)" t-on-click.prevent="() => this.openFile(r)" t-out="r.name"/>
       <button t-if="!r.trash" class="btn ms-auto p-1" title="Favorite" t-on-click="() => this.change('star', r.id)"><i t-att-class="r.star ? 'fa fa-star text-warning' : 'fa fa-star-o'"/></button>
      </div>

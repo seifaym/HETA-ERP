@@ -28,6 +28,22 @@ class Item(models.Model):
     current_id = fields.Many2one("vctr.document.version")
     tags = fields.Char()
 
+    def _has_home_access(self):
+        drive = Drive(self.env)
+        if drive.admin:
+            return True
+        folders = drive.items.search([
+            ("company_id", "=", drive.company.id), ("folder", "=", True),
+            ("restricted", "=", True),
+        ])
+        for folder in folders:
+            level, hidden = drive.access(folder)
+            if level and not hidden:
+                return True
+            if level >= EDIT and folder.deleted and not drive.access(folder.parent_id)[1]:
+                return True
+        return False
+
     _siblings = models.UniqueIndex(
         "(company_id, COALESCE(parent_id, 0), lower(name)) WHERE deleted IS NOT TRUE",
         "This name is already in use.",

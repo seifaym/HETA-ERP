@@ -42,3 +42,9 @@
         header strong { flex-basis: 100%; }
     }
 }
+
+.o_field_widget[name="home_icon_ids"] [aria-atomic="true"] {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: .5rem 1rem;
+}

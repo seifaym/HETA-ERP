@@ -19,7 +19,12 @@ class Home extends Component {
         this.company = user.activeCompany.name;
         this.s = proxy({ ...defaults(), editing: false, saving: false, query: "" });
         onWillStart(async () => {
-            this.saved = { ...defaults(), ...await this.orm.call("vctr.home.layout", "load_layout", []) };
+            const [layout, ids] = await Promise.all([
+                this.orm.call("vctr.home.layout", "load_layout", []),
+                this.orm.call("vctr.home.layout", "home_icons", []),
+            ]);
+            this.allowed = new Set(ids);
+            this.saved = { ...defaults(), ...layout };
             Object.assign(this.s, this.saved);
         });
     }
@@ -38,7 +43,7 @@ class Home extends Component {
             }
         };
         const extra = this.menu.getAll().filter(m => shortcuts.includes(m.xmlid));
-        const apps = [...roots, ...extra].map(menu => {
+        const apps = [...roots, ...extra].filter(m => this.allowed.has(m.id)).map(menu => {
             const key = menu.xmlid || String(menu.id);
             let src = menu.webIconData;
             if (icons[key]) {
