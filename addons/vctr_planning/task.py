@@ -21,6 +21,26 @@ class PlanningTask(models.Model):
         ("blocked", "Blocked"), ("done", "Done"),
     ], required=True, default="planned")
     notes = fields.Text()
+    assigned_by_id = fields.Many2one("res.users", readonly=True, copy=False)
+    can_return = fields.Boolean(compute="_compute_can_return")
+
+    @api.depends_context("uid")
+    @api.depends("assigned_by_id", "create_uid", "state")
+    def _compute_can_return(self):
+        for task in self:
+            task.can_return = (task.state == "done" and
+                               (task.assigned_by_id or task.create_uid) == self.env.user)
+
+    def _notify_completion(self):
+        self.ensure_one()
+        manager = self.assigned_by_id or self.create_uid
+        if manager.active and manager != self.env.user and self.company_id in manager.sudo().company_ids:
+            self.env["mail.thread"].sudo().message_notify(
+                model=self._name, res_id=self.id, partner_ids=manager.partner_id.ids,
+                subject=f"Completed — {self.name}",
+                body=f"{self.env.user.name} marked {self.name} done. "
+                     "Open the assignment and choose Return for changes if anything is missing.",
+            )
 
     _date_order = models.Constraint(
         "CHECK(deadline >= start_date)", "The deadline must be on or after the start date."
@@ -74,7 +94,7 @@ class PlanningTask(models.Model):
                 raise ValidationError("A dependent task cannot start before its predecessor finishes.")
 
     def _check_inputs(self, vals):
-        if {"completed_on", "original_deadline", "advanced_days", "schedule_shifts", "outcome"} & vals.keys():
+        if {"assigned_by_id", "completed_on", "original_deadline", "advanced_days", "schedule_shifts", "outcome"} & vals.keys():
             raise ValidationError("Completion and scheduling history are managed automatically.")
         if vals.get("predecessor_id"):
             self.browse(vals["predecessor_id"]).check_access("read")
@@ -83,18 +103,25 @@ class PlanningTask(models.Model):
     def create(self, vals_list):
         for vals in vals_list:
             self._check_inputs(vals)
+            vals["assigned_by_id"] = self.env.uid
         tasks = super().create(vals_list)
         tasks._check_schedule()
         for task in tasks:
             super(PlanningTask, task).write({"original_deadline": task.deadline})
             if task.state == "done":
                 task._finish()
+        tasks._sync_todos()
         return tasks
 
     def write(self, vals):
         self._check_inputs(vals)
         finishing = self.filtered(lambda t: t.state != "done") if vals.get("state") == "done" else self.browse()
         reopening = self.filtered(lambda t: t.state == "done") if vals.get("state") and vals["state"] != "done" else self.browse()
+        reassigned = self.browse()
+        if "employee_id" in vals:
+            reassigned = self.filtered(lambda task: task.employee_id.id != vals["employee_id"])
+        if reassigned:
+            super(PlanningTask, reassigned).write({"assigned_by_id": self.env.uid})
         result = super().write(vals)
         if reopening:
             for task in reopening:
@@ -106,6 +133,8 @@ class PlanningTask(models.Model):
         if "deadline" in vals:
             self.sudo().search([("predecessor_id", "in", self.ids),
                                 ("state", "!=", "done")])._check_schedule()
+        if {"name", "deadline", "employee_id", "company_id", "state"} & vals.keys():
+            self._sync_todos()
         return result
 
     def _restore_schedule(self):
@@ -133,9 +162,11 @@ class PlanningTask(models.Model):
                         "start_date": child.start_date + delta,
                         "deadline": child.deadline + delta,
                     })
+                    child._sync_todos()
                 queue.append(child)
 
     def _finish(self):
+        self._notify_completion()
         today = fields.Date.context_today(self)
         advance = max(0, (self.deadline - today).days)
         shifts = {}
@@ -167,6 +198,7 @@ class PlanningTask(models.Model):
                     "start_date": child.start_date - delta,
                     "deadline": child.deadline - delta,
                 })
+                child._sync_todos()
                 queue.append((child.id, shift, child.deadline))
         super(PlanningTask, self.sudo()).write({"schedule_shifts": shifts})
 
@@ -236,3 +268,31 @@ class PlanningDelete(models.TransientModel):
         action = self.env["ir.actions.actions"]._for_xml_id("vctr_planning.action")
         action["target"] = "main"
         return action
+
+
+class PlanningReturn(models.TransientModel):
+    _name = "vctr.planning.return"
+    _description = "Return assignment for changes"
+
+    task_id = fields.Many2one("vctr.planning.task", required=True, readonly=True, ondelete="cascade")
+    reason = fields.Text(required=True)
+
+    def action_return(self):
+        self.ensure_one()
+        self.check_access("read")
+        task = self.task_id
+        task.check_access("write")
+        if not task.can_return:
+            raise ValidationError("Only the person who assigned this completed task can return it.")
+        if not self.reason.strip():
+            raise ValidationError("Explain what needs to change.")
+        task.write({"state": "planned"})
+        todo = self.env["project.task"].sudo().search([("planning_source_id", "=", task.id)])
+        if not todo:
+            raise ValidationError("Link an active internal login to this employee before returning the task.")
+        todo.message_notify(
+            partner_ids=todo.user_ids.partner_id.ids,
+            subject=f"Returned for changes — {task.name}",
+            body=f"{self.env.user.name} returned {task.name} for changes. {self.reason.strip()}",
+        )
+        return {"type": "ir.actions.act_window_close"}

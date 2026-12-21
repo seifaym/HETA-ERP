@@ -13,12 +13,36 @@
             </list>
         </field>
     </record>
+    <record id="return_dialog" model="ir.ui.view">
+        <field name="name">Return assignment</field>
+        <field name="model">vctr.planning.return</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="task_id"/>
+                    <field name="reason" placeholder="What does the employee need to fix?"/>
+                </group>
+                <footer>
+                    <button string="Return and notify" name="action_return" type="object" class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="return_action" model="ir.actions.act_window">
+        <field name="name">Return for changes</field>
+        <field name="res_model">vctr.planning.return</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
     <record id="task_form" model="ir.ui.view">
         <field name="name">Planning task</field>
         <field name="model">vctr.planning.task</field>
         <field name="arch" type="xml">
             <form delete="0">
                 <header>
+                    <button name="%(return_action)d" type="action" string="Return for changes"
+                            class="btn-primary" invisible="not can_return" context="{'default_task_id': id}"/>
                     <button name="action_request_delete" type="object" string="Delete" class="btn-outline-danger"
                             groups="base.group_system" invisible="not id"/>
                     <field name="state" widget="statusbar" options="{'clickable': True}"/></header>

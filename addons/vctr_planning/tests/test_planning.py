@@ -79,13 +79,18 @@ class TestPlanning(HttpCase):
             first.predecessor_id = third
         with self.assertRaises(ValidationError), self.cr.savepoint():
             second.state = "working"
+        linked = self.env["project.task"].search([("planning_source_id", "=", second.id)])
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            linked.with_user(self.worker).write({"state": "1_done"})
         first.with_user(self.worker).state = "done"
         self.assertEqual((second.start_date, second.deadline), (day(1), day(3)))
         self.assertEqual((third.start_date, third.deadline), (day(4), day(6)))
+        self.assertEqual(linked.date_deadline.date(), day(3))
         self.assertEqual(second.original_deadline, day(5))
         first.state = "working"
         self.assertEqual((second.start_date, second.deadline), (day(3), day(5)))
         self.assertEqual((third.start_date, third.deadline), (day(6), day(8)))
+        self.assertEqual(linked.date_deadline.date(), day(5))
         self.assertFalse(first.completed_on)
         with self.assertRaises(ValidationError), self.cr.savepoint():
             second.start_date = day(1)
@@ -239,3 +244,76 @@ class TestPlanning(HttpCase):
         """, login="admin", timeout=45)
         self.assertFalse(self.task.exists())
         self.assertTrue(child.exists())
+
+    def test_assignment_todo(self):
+        todos = self.env["project.task"]
+        domain = [("planning_source_id", "=", self.task.id)]
+        todo = todos.search(domain)
+        self.assertEqual(todo.user_ids, self.worker)
+        self.assertFalse(todo.project_id)
+        self.assertEqual(todo.date_deadline.date(), self.task.deadline)
+        self.task.write({"name": "Updated", "deadline": "2026-12-22"})
+        self.assertEqual(todos.search(domain), todo)
+        self.assertEqual(todo.name, "Updated")
+        self.assertEqual(todo.date_deadline.date(), self.task.deadline)
+        mine = todo.with_user(self.worker)
+        mine.write({"state": "1_done"})
+        self.assertEqual(self.task.state, "done")
+        mine.write({"state": "01_in_progress"})
+        self.assertEqual(self.task.state, "planned")
+        self.task.write({"state": "done"})
+        self.assertEqual(todo.state, "1_done")
+        self.task.write({"state": "planned"})
+        other = self.env["hr.employee"].create({"name": "Other", "user_id": self.owner.id})
+        self.task.write({"employee_id": other.id})
+        self.assertFalse(todo.active)
+        self.assertFalse(todo.planning_source_id)
+        self.assertEqual(todos.search(domain).user_ids, self.owner)
+        self.task.sudo().unlink()
+        self.assertFalse(todos.search(domain))
+
+    def test_employee_without_login(self):
+        employee = self.env["hr.employee"].create({"name": "New starter"})
+        self.task.write({"employee_id": employee.id})
+        domain = [("planning_source_id", "=", self.task.id)]
+        todos = self.env["project.task"]
+        self.assertFalse(todos.search(domain))
+        employee.user_id = self.owner
+        self.assertEqual(todos.search(domain).user_ids, self.owner)
+
+    def test_return_assignment(self):
+        todo = self.env["project.task"].search([("planning_source_id", "=", self.task.id)])
+        mine = todo.with_user(self.worker)
+        mine.write({"state": "1_done"})
+        messages = self.env["mail.message"].sudo()
+        domain = [("model", "=", self.task._name), ("res_id", "=", self.task.id),
+                  ("message_type", "=", "user_notification")]
+        self.assertEqual(messages.search(domain).partner_ids, self.owner.partner_id)
+        self.assertTrue(self.task.can_return)
+        self.assertFalse(self.task.with_user(self.worker).can_return)
+        wizard = self.env["vctr.planning.return"]
+        vals = {"task_id": self.task.id, "reason": "Attach the inspection photos."}
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            wizard.with_user(self.worker).create(vals).action_return()
+        wizard.with_user(self.owner).create(vals).action_return()
+        self.assertEqual(todo.state, "01_in_progress")
+        self.assertFalse(self.task.completed_on)
+        feedback = messages.search([("model", "=", "project.task"), ("res_id", "=", todo.id),
+                                    ("body", "ilike", "inspection photos")])
+        self.assertEqual(feedback.partner_ids, self.worker.partner_id)
+        mine.write({"state": "1_done"})
+        self.assertEqual(messages.search_count(domain), 2)
+
+    def test_reassignment_reviewer(self):
+        employee = self.env["hr.employee"].create({"name": "Planner", "user_id": self.owner.id})
+        reviewer = self.task.with_user(self.worker)
+        reviewer.write({"employee_id": employee.id})
+        self.task.write({"state": "done"})
+        reviewer.check_access("write")
+        self.assertTrue(reviewer.can_return)
+        self.assertFalse(self.task.can_return)
+        message = self.env["mail.message"].sudo().search([
+            ("model", "=", self.task._name), ("res_id", "=", self.task.id),
+            ("message_type", "=", "user_notification"),
+        ])
+        self.assertEqual(message.notification_ids.res_partner_id, self.worker.partner_id)

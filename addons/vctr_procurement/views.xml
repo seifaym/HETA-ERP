@@ -1,0 +1,155 @@
+<odoo>
+    <record id="sequence_pr" model="ir.sequence">
+        <field name="name">Purchase Request</field>
+        <field name="code">vctr.pr</field>
+        <field name="prefix">PR-%(year)s-</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="request_list" model="ir.ui.view">
+        <field name="name">vctr.pr.list</field>
+        <field name="model">vctr.pr</field>
+        <field name="arch" type="xml">
+            <list default_order="priority desc, needed" decoration-muted="state == 'cancel'">
+                <field name="name"/><field name="priority" decoration-danger="priority == '2'"/>
+                <field name="requester_id"/><field name="department_id"/><field name="needed"/>
+                <field name="estimate"/><field name="approver_id"/><field name="buyer_id"/><field name="order_status"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'" decoration-warning="state == 'review'"/>
+            </list>
+        </field>
+    </record>
+    <record id="request_form" model="ir.ui.view">
+        <field name="name">vctr.pr.form</field>
+        <field name="model">vctr.pr</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <field name="is_requester" invisible="1"/>
+                    <button name="action_submit" type="object" string="Submit" class="btn-primary" invisible="state != 'draft' or not is_requester"/>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" groups="purchase.group_purchase_user" invisible="state != 'review' or is_requester"/>
+                    <button name="action_return" type="object" string="Return to draft" groups="purchase.group_purchase_user" invisible="state != 'review' or is_requester"/>
+                    <button name="action_source" type="object" string="Create RFQs" class="btn-primary" groups="purchase.group_purchase_user" invisible="state != 'approved'"/>
+                    <button name="action_compare" type="object" string="Compare quotations" class="btn-primary" groups="purchase.group_purchase_user" invisible="state != 'sourcing'"/>
+                    <button name="action_cancel" type="object" string="Withdraw" confirm="Withdraw this purchase request?" invisible="state in ('cancel','sourcing') or not is_requester"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,review,approved,sourcing"/>
+                </header>
+                <sheet>
+                    <h1><field name="name" placeholder="New purchase request"/></h1>
+                    <group readonly="state != 'draft' or not is_requester">
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" readonly="id"/>
+                            <field name="requester_id"/><field name="department_id"/>
+                            <field name="project_id" groups="project.group_project_user"/><field name="cost_center"/>
+                        </group>
+                        <group>
+                            <field name="priority"/><field name="needed"/>
+                            <field name="approver_id"/><field name="buyer_id"/><field name="order_status"/>
+                        </group>
+                    </group>
+                    <field name="justification" placeholder="Why is this purchase needed?" readonly="state != 'draft' or not is_requester"/>
+                    <separator string="Requested items"/>
+                    <field name="line_ids" readonly="state != 'draft' or not is_requester">
+                        <list editable="bottom">
+                            <field name="product_id" options="{'no_create': True}"/><field name="specification"/>
+                            <field name="quantity"/><field name="uom_id"/><field name="unit_cost"/>
+                        </list>
+                    </field>
+                    <group><field name="estimate"/></group>
+                    <group string="Suppliers" groups="purchase.group_purchase_user" invisible="state != 'approved'">
+                        <field name="vendor_ids" widget="many2many_tags" string="Create one draft RFQ per supplier"/>
+                    </group>
+                    <field name="order_ids" readonly="1" groups="purchase.group_purchase_user" invisible="state != 'sourcing'">
+                        <list>
+                            <field name="name"/><field name="partner_id"/><field name="date_planned"/>
+                            <field name="payment_term_id"/><field name="currency_id"/><field name="amount_total"/><field name="state"/>
+                        </list>
+                    </field>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="po_request" model="ir.ui.view">
+        <field name="name">purchase.order.request</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <field name="partner_ref" position="after">
+                <field name="vctr_pr_id" invisible="not vctr_pr_id" groups="purchase.group_purchase_user"/>
+            </field>
+        </field>
+    </record>
+    <record id="board" model="vctr.procurement.board"><field name="name">Procurement</field></record>
+    <record id="board_form" model="ir.ui.view">
+        <field name="name">vctr.procurement.board.form</field>
+        <field name="model">vctr.procurement.board</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <sheet>
+                    <h1>Procurement</h1>
+                    <separator string="Purchase requests"/>
+                    <div class="row g-3 mb-4">
+
+                        <div class="col-md-6">
+                            <button type="object" name="action_open" context="{'queue':'pending'}" class="btn btn-light border rounded-3 p-4 w-100 text-start">
+                                <field name="pending" class="d-block fs-1 fw-bold text-primary"/>
+                                <span>Pending approval</span>
+                            </button>
+                        </div>
+
+                        <div class="col-md-6">
+                            <button type="object" name="action_open" context="{'queue':'ready'}" class="btn btn-light border rounded-3 p-4 w-100 text-start">
+                                <field name="ready" class="d-block fs-1 fw-bold text-primary"/>
+                                <span>Ready for sourcing</span>
+                            </button>
+                        </div>
+                    </div>
+                    <separator string="Supplier quotations and orders"/>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <button type="object" name="action_open" context="{'queue':'quotes'}" class="btn btn-light border rounded-3 p-4 w-100 text-start">
+                                <field name="quotes" class="d-block fs-1 fw-bold text-primary"/>
+                                <span>Open RFQs</span>
+                            </button>
+                        </div>
+
+                        <div class="col-md-4">
+                            <button type="object" name="action_open" context="{'queue':'approvals'}" class="btn btn-light border rounded-3 p-4 w-100 text-start">
+                                <field name="approvals" class="d-block fs-1 fw-bold text-primary"/>
+                                <span>PO approvals</span>
+                            </button>
+                        </div>
+
+                        <div class="col-md-4">
+                            <button type="object" name="action_open" context="{'queue':'confirmed'}" class="btn btn-light border rounded-3 p-4 w-100 text-start">
+                                <field name="confirmed" class="d-block fs-1 fw-bold text-primary"/>
+                                <span>Confirmed orders</span>
+                            </button>
+                        </div>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="dashboard" model="ir.actions.act_window">
+        <field name="name">Procurement</field><field name="res_model">vctr.procurement.board</field>
+        <field name="view_mode">form</field><field name="res_id" ref="board"/>
+    </record>
+    <record id="requests" model="ir.actions.act_window">
+        <field name="name">Purchase Requests</field><field name="res_model">vctr.pr</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="mine" model="ir.actions.act_window">
+        <field name="name">My Purchase Requests</field><field name="res_model">vctr.pr</field>
+        <field name="view_mode">list,form</field><field name="domain">[('requester_id','=',uid)]</field>
+    </record>
+    <record id="purchase.menu_purchase_root" model="ir.ui.menu">
+        <field name="name">Procurement</field>
+    </record>
+    <menuitem id="menu_board" name="Dashboard" parent="purchase.menu_purchase_root" action="dashboard" sequence="-2"/>
+    <menuitem id="menu_requests" name="Requests" parent="purchase.menu_purchase_root" sequence="-1">
+        <menuitem id="menu_mine" action="mine" sequence="1"/>
+        <menuitem id="menu_all" action="requests" sequence="2"/>
+    </menuitem>
+    <menuitem id="employee_requests" name="Purchase Requests" action="mine" groups="base.group_user" web_icon="purchase,static/description/icon.png" sequence="136"/>
+</odoo>

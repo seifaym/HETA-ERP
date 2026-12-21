@@ -1,0 +1,8 @@
+id,name,model_id,group_id/id,operation,domain
+pr_company,Request companies,vctr.pr,,crud,"[('company_id','in',company_ids)]"
+pr_own,Own requests,vctr.pr,base.group_user,cru,"[('requester_id','=',user.id)]"
+pr_buy,Procurement requests,vctr.pr,purchase.group_purchase_user,ru,
+line_company,Line companies,vctr.pr.line,,crud,"[('request_id.company_id','in',company_ids)]"
+line_own,Own items,vctr.pr.line,base.group_user,crud,"[('request_id.requester_id','=',user.id)]"
+line_buy,Read items,vctr.pr.line,purchase.group_purchase_user,r,
+access_board,Dashboard,vctr.procurement.board,purchase.group_purchase_user,r,

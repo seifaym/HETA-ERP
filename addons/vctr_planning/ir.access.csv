@@ -1,5 +1,6 @@
 id,name,model_id,group_id/id,operation,domain
 company_rule,Enabled companies,vctr.planning.task,,crud,"[('company_id','in',company_ids)]"
-personal_rule,Created or assigned tasks,vctr.planning.task,base.group_user,cru,"['|', ('create_uid','=',user.id), ('employee_id.user_id','=',user.id)]"
+personal_rule,Created or assigned tasks,vctr.planning.task,base.group_user,cru,"['|', ('assigned_by_id','=',user.id), '|', ('create_uid','=',user.id), ('employee_id.user_id','=',user.id)]"
 manager_rule,Planning administrators,vctr.planning.task,base.group_system,crud,
 delete_confirmation,Planning deletion confirmation,vctr.planning.delete,base.group_system,crud,
+return_assignment,Return assignment,vctr.planning.return,base.group_user,crud,
