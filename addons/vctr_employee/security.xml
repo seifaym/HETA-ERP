@@ -1,6 +1,6 @@
 <odoo>
     <record id="group_director" model="res.groups">
-        <field name="name">VCTR Managing Director</field>
+        <field name="name">HETA Managing Director</field>
         <field name="implied_ids" eval="[(4, ref('hr.group_hr_user'))]"/>
     </record>
 </odoo>

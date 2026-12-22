@@ -1,10 +1,10 @@
-# VCTR Employee Management for Odoo 20
+# HETA Employee Management for Odoo 20
 
-Install `vctr_employee` alongside the updated `vctr_sale_approval` code, first on a copy of the target database. It installs Employees, Time Off, Maintenance integration, Purchase, Expenses and VCTR Sales Approvals as dependencies. Check existing users' default Odoo groups after installing new applications.
+Install `vctr_employee` alongside the updated `vctr_sale_approval` code, first on a copy of the target database. It installs Employees, Time Off, Maintenance integration, Purchase, Expenses and HETA Sales Approvals as dependencies. Check existing users' default Odoo groups after installing new applications.
 
 ## Initial setup
 
-1. In Settings, assign the **VCTR Managing Director** group to the authorized internal account. Use a separate HR Officer account for proposals. The director group includes HR Officer. Review all effective HR Officer memberships, including those implied by other apps, before uploading confidential records. Like other Odoo data, privileged superuser access is outside employee access rules.
+1. In Settings, assign the **HETA Managing Director** group to the authorized internal account. Use a separate HR Officer account for proposals. The director group includes HR Officer. Review all effective HR Officer memberships, including those implied by other apps, before uploading confidential records. Like other Odoo data, privileged superuser access is outside employee access rules.
 2. Open **Employees → People Operations → Document categories**. Mark categories required for every employee. Categories are shared across companies. The **Employee overview** lists employees missing required categories even when no files have been uploaded.
 3. Set the employee's job, company, manager and internal user on the standard employee form. Under **Access & Authority**, add an assignment proposal. The approved reporting line remains in use until a replacement assignment is approved.
 4. In **People Operations → Authority requests**, create one position template per job and application. Use employee overrides for exceptions and Restore position default to remove them. Saving submits a request. Only the built-in Administrator account with Settings access may approve or reject assignments, templates, overrides, restorations and delegations, including its own proposals. Departures and company routing changes require a separate Managing Director. Use the previous request link to compare revisions.
@@ -25,7 +25,7 @@ Inventory and Projects require the corresponding installed apps. Roles map to na
 
 Financial authority also requires an Approver or Manager role and a positive limit or Unlimited. Routing uses the Sales submitter, purchase creator and expense employee. Each transaction starts with the module alternate or approved manager, then moves up approved reporting lines. The amount includes taxes and is compared in company currency. A delegate must qualify independently and cannot receive approvals beyond the delegator's authority. Both dates are inclusive. One approved delegation per employee and module applies at a time. A replacement supersedes the previous delegation immediately.
 
-Blocked requests go to a director for investigation. The director still needs a valid route to approve. Open activities are refreshed every five minutes. Disabling routing by approved request restores native Purchase and Expense rules and the original VCTR company Sales approver. It does not undo group assignments.
+Blocked requests go to a director for investigation. The director still needs a valid route to approve. Open activities are refreshed every five minutes. Disabling routing by approved request restores native Purchase and Expense rules and the original HETA company Sales approver. It does not undo group assignments.
 
 ## HR operations
 

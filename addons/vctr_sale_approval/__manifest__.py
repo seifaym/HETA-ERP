@@ -1,6 +1,6 @@
 {
-    "name": "VCTR Sales Approvals",
-    "author": "VCTR",
+    "name": "HETA Sales Approvals",
+    "author": "HETA",
     "version": "1.4",
     "license": "LGPL-3",
     "depends": ["sale_management", "sale_margin", "sale_pdf_quote_builder", "sale_edi_ubl"],

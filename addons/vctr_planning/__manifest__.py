@@ -1,7 +1,7 @@
 {
-    "name": "VCTR Planning",
+    "name": "HETA Planning",
     "version": "1.6",
-    "author": "VCTR",
+    "author": "HETA",
     "license": "LGPL-3",
     "depends": ["hr", "project_todo"],
     "application": True,

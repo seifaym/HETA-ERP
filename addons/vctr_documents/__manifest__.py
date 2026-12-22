@@ -1,8 +1,8 @@
 {
-    "name": "VCTR Documents",
+    "name": "HETA Documents",
     "version": "1.0",
     "license": "LGPL-3",
-    "author": "VCTR",
+    "author": "HETA",
     "depends": ["vctr_access", "web"],
     "application": True,
     "data": ["menu.xml"],

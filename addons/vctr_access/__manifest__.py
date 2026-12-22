@@ -1,7 +1,7 @@
 {
-    "name": "VCTR Access & Approvals",
+    "name": "HETA Access & Approvals",
     "description": "Administrator-managed access groups and transaction approvals.",
-    "author": "VCTR",
+    "author": "HETA",
     "version": "1.0",
     "license": "LGPL-3",
     "depends": ["vctr_employee", "crm", "project"],

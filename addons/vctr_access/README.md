@@ -1,4 +1,4 @@
-# VCTR Access & Approvals
+# HETA Access & Approvals
 
 Open **Access & Approvals → Approval groups** as the built-in Administrator with Settings access. Installation creates no memberships, active workflows or sample financial limits.
 
@@ -16,7 +16,7 @@ Open **Access & Approvals → Approval groups** as the built-in Administrator wi
 - Eligible reviewers must have read access, plus write access on Sales, Purchase or Expenses. They must satisfy the relevant group's limit. Self-approval requires an explicit allowance and a recorded vote. Delegates must be eligible members of the same group during the inclusive date range.
 - Escalate immediately if no member qualifies. Choose Block, a higher group in the application or a designated manager with eligible membership in the application. Overdue reviews generate reminders only. Email delivery depends on a working Odoo outgoing mail configuration and a user email address.
 - The administrator or requester can withdraw a pending review. For changed membership or limits, use **Actions → Request group approval** to refresh a stale route. Earlier decisions remain in the audit log. Disable a membership to remove it. Resolve pending reviews before disabling their workflow.
-- Without an enabled workflow, native and existing VCTR approval paths apply. Changing the approver for one event leaves unrelated events alone. The administrator retains control over authority proposals.
+- Without an enabled workflow, native and existing HETA approval paths apply. Changing the approver for one event leaves unrelated events alone. The administrator retains control over authority proposals.
 
 ## Transaction entry points
 

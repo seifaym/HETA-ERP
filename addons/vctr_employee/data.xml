@@ -1,6 +1,6 @@
 <odoo noupdate="1">
     <record id="po_review" model="mail.activity.type">
-        <field name="name">VCTR purchase review</field>
+        <field name="name">HETA purchase review</field>
         <field name="res_model">purchase.order</field>
     </record>
     <record id="category_0" model="vctr.category">
@@ -28,7 +28,7 @@
         <field name="name">Educational certificate</field>
     </record>
     <record id="cron_document" model="ir.cron">
-        <field name="name">VCTR document monitoring</field>
+        <field name="name">HETA document monitoring</field>
         <field name="model_id" ref="model_vctr_document"/>
         <field name="state">code</field>
         <field name="code">model._remind()</field>
@@ -37,7 +37,7 @@
         <field name="user_id" ref="base.user_root"/>
     </record>
     <record id="cron_authority" model="ir.cron">
-        <field name="name">VCTR authority monitoring</field>
+        <field name="name">HETA authority monitoring</field>
         <field name="model_id" ref="model_vctr_authority"/>
         <field name="state">code</field>
         <field name="code">model._refresh()</field>

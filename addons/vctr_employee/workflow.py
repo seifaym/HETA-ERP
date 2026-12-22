@@ -116,7 +116,7 @@ class OrderRouting(models.AbstractModel):
         routing = self.env["vctr.authority"]
         user = self._vctr_user()
         owner = routing._responsible(self.company_id, user)
-        summary = "Review transaction" if user else "Blocked approval — check VCTR authority"
+        summary = "Review transaction" if user else "Blocked approval — check HETA authority"
         pending = self.sudo().activity_ids.filtered(lambda a: a.activity_type_id == self.env.ref(activity))
         if not pending:
             self.sudo().activity_schedule(activity, user_id=owner.id, summary=summary)

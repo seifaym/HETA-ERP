@@ -1,4 +1,4 @@
-# VCTR People Operations
+# HETA People Operations
 
 Install vctr_people with the matching vctr_access release. It installs Odoo Attendance.
 Use Employees → People Operations → Workforce Overview for the current company.

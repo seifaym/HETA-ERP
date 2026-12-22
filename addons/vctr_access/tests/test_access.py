@@ -171,7 +171,7 @@ class TestGroups(TransactionCase):
     def test_leave(self):
         self.group(module="leave", role="manager")
         kind = self.env["hr.work.entry.type"].create(dict(
-            name="Group leave", code="VCTR", requires_allocation=False, request_unit="day",
+            name="Group leave", code="HETA", requires_allocation=False, request_unit="day",
             unit_of_measure="day", leave_validation_type="hr"))
         doc = self.env["hr.leave"].with_user(self.admin).create(dict(
             name="Leave", employee_id=self.rep.id, work_entry_type_id=kind.id,

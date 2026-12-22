@@ -1,12 +1,12 @@
-# VCTR Documents
+# HETA Documents
 
-Install the addon with VCTR Access available. Open Documents in the Odoo app menu.
+Install the addon with HETA Access available. Open Documents in the Odoo app menu.
 A Settings administrator creates a top-level folder and chooses Share. New roots
 are private to Settings administrators. No sample folders or public links are created.
 
 ## Sharing
 
-Choose individual internal accounts, published VCTR roles or all internal accounts
+Choose individual internal accounts, published HETA roles or all internal accounts
 in the active company. Role membership follows applied grants linked to an active
 employee and their current login. The highest applicable grant wins.
 

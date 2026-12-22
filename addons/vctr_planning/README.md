@@ -1,6 +1,6 @@
-# VCTR Planning
+# HETA Planning
 
-Install **VCTR Planning** from Apps after updating the apps list. For accounts with a custom Home selection, include Planning in their selected icons.
+Install **HETA Planning** from Apps after updating the apps list. For accounts with a custom Home selection, include Planning in their selected icons.
 
 Choose **Planning → New**, enter a title, employee, start date and inclusive deadline, then save. Click a row to change dates, notes or status. Use the arrows to move two weeks at a time. Earlier and Later identify tasks outside the visible period. Search by title or employee, or filter by My tasks, Open or Overdue. The pager covers 100 tasks at a time.
 
@@ -22,7 +22,7 @@ Settings administrators can open any task in their enabled companies, including 
 
 ## Employee to-dos
 
-Upgrade VCTR Planning to 1.6 to install Odoo To-do and populate open assignments. Give employees access to To-do. An employee needs an active internal login with access to the assignment company. Linking a login later also synchronizes assignments.
+Upgrade HETA Planning to 1.6 to install Odoo To-do and populate open assignments. Give employees access to To-do. An employee needs an active internal login with access to the assignment company. Linking a login later also synchronizes assignments.
 
 Planning controls the title, assignee and deadline. The to-do is due at 23:59 in the employee’s time zone. Planning notes and dependency details stay in Planning. Marking a to-do Done completes the assignment subject to dependency checks. Reopening it returns the assignment to Planned. Reassignment or deletion archives the old to-do and disconnects it so personal notes stay with the original employee.
 

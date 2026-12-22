@@ -199,7 +199,7 @@
         <field name="arch" type="xml"><list><field name="create_date"/><field name="user_id"/><field name="name"/><field name="details"/></list></field>
     </record>
     <record id="reminders" model="ir.cron">
-        <field name="name">VCTR approval reminders</field>
+        <field name="name">HETA approval reminders</field>
         <field name="model_id" ref="model_vctr_case"/><field name="state">code</field>
         <field name="code">model._reminders()</field><field name="interval_number">15</field>
         <field name="interval_type">minutes</field><field name="user_id" ref="base.user_root"/>

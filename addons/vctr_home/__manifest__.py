@@ -1,7 +1,7 @@
 {
-    "name": "VCTR Home",
+    "name": "HETA Home",
     "version": "1.0",
-    "author": "VCTR",
+    "author": "HETA",
     "license": "LGPL-3",
     "depends": ["web"],
     "data": ["home.xml", "users.xml"],
