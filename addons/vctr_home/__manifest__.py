@@ -1,6 +1,6 @@
 {
     "name": "HETA Home",
-    "version": "1.0",
+    "version": "1.1",
     "author": "HETA",
     "license": "LGPL-3",
     "depends": ["web"],

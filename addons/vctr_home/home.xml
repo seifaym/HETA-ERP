@@ -1,4 +1,9 @@
 <odoo>
+    <template id="heta_title" inherit_id="web.layout">
+        <xpath expr="//title" position="attributes">
+            <attribute name="t-out">title or 'HETA ERP'</attribute>
+        </xpath>
+    </template>
     <record id="launcher" model="ir.actions.client">
         <field name="name">Home</field>
         <field name="tag">vctr_home.launcher</field>
