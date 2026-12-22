@@ -92,7 +92,7 @@ class TestDrive(HttpCase):
         page = Canvas(buffer)
         page.drawString(50, 500, "Document preview")
         page.save()
-        self.browser_js("/odoo/vctr-documents", """
+        self.browser_js("/odoo/heta-documents", """
             (async () => {
                 const find = (text) => [...document.querySelectorAll('.vctr_drive button')]
                     .find(b => b.textContent.includes(text));
