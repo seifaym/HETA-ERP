@@ -1,0 +1,59 @@
+<odoo>
+    <record id="quotation_line_remarks" model="ir.ui.view">
+        <field name="name">sale.order.line.remarks</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//column[@name='product_and_description']" position="attributes">
+                <attribute name="string">Product</attribute>
+            </xpath>
+            <!-- Keep the native name editor for sections and notes. The mandatory
+                 product selector already displays the product part of label. -->
+            <xpath expr="//column[@name='product_and_description']/field[@name='name']" position="attributes">
+                <attribute name="invisible">not display_type</attribute>
+            </xpath>
+            <xpath expr="//column[@name='product_and_description']/field[@name='label']" position="replace">
+                <field name="vctr_description" invisible="display_type or not vctr_description" class="text-muted"/>
+            </xpath>
+            <xpath expr="//column[@name='product_and_description']" position="after">
+                <field name="vctr_remarks" widget="text" width="180px" placeholder="Add remarks…"
+                       invisible="display_type or is_downpayment"
+                       readonly="parent.state not in ('draft','sent') or parent.vctr_stage != 'draft'"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/form//field[@name='name']" position="after">
+                <field name="vctr_remarks" invisible="display_type or is_downpayment"
+                       readonly="parent.state not in ('draft','sent') or parent.vctr_stage != 'draft'"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/kanban//field[@name='product_uom_qty']/.." position="before">
+                <div t-if="record.vctr_description.raw_value" class="text-muted"><field name="vctr_description"/></div>
+                <div t-if="record.vctr_remarks.raw_value"><field name="vctr_remarks"/></div>
+            </xpath>
+        </field>
+    </record>
+
+    <template id="customer_remarks">
+        <div t-if="line.vctr_remarks" class="fw-normal text-break" style="white-space: pre-wrap; word-wrap: break-word;"><strong>Remarks</strong> <span t-out="line.vctr_remarks"/></div>
+    </template>
+    <template id="report_remarks" inherit_id="sale.report_saleorder_document">
+        <xpath expr="//td[@name='td_product_name']//span[@t-field='line.label']" position="after">
+            <t t-call="heta_sale_approval.customer_remarks"/>
+        </xpath>
+        <xpath expr="//td[@name='td_combo_name']/span[@t-field='line.label']" position="after">
+            <t t-call="heta_sale_approval.customer_remarks"/>
+        </xpath>
+    </template>
+    <template id="portal_remarks" inherit_id="sale.sale_order_portal_content">
+        <xpath expr="//span[@t-out='label_parts[1]']" position="after">
+            <t t-call="heta_sale_approval.customer_remarks"/>
+        </xpath>
+        <xpath expr="//td[@name='td_combo_name']/span[@t-field='line.label']" position="after">
+            <t t-call="heta_sale_approval.customer_remarks"/>
+        </xpath>
+        <xpath expr="//span[@t-out='label_parts_m[1]']" position="after">
+            <t t-call="heta_sale_approval.customer_remarks"/>
+        </xpath>
+        <xpath expr="//div[@t-elif='is_combo_m']//span[@t-field='line.label']" position="after">
+            <t t-call="heta_sale_approval.customer_remarks"/>
+        </xpath>
+    </template>
+</odoo>

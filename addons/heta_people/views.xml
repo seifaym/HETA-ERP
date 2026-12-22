@@ -1,0 +1,172 @@
+<odoo>
+    <record id="profile" model="ir.ui.view">
+        <field name="name">Employee operations</field><field name="model">hr.employee</field>
+        <field name="inherit_id" ref="heta_employee.employee_profile"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/notebook/page[1]" position="before">
+                <page string="Overview" groups="hr.group_hr_user">
+                    <group>
+                        <group string="Employment"><field name="workforce"/><field name="parent_id" readonly="1"/>
+                            <field name="vctr_probation" readonly="1"/><field name="contract_date_end" readonly="1"/></group>
+                        <group string="Compliance"><field name="vctr_missing"/><field name="vctr_expired"/>
+                            <field name="vctr_expiring"/><field name="vctr_open"/><field name="clearance"/>
+                            <button type="object" name="action_start_clearance" string="Prepare exit checklist"/></group>
+                    </group>
+                </page>
+            </xpath>
+            <xpath expr="//field[@name='vctr_tasks']/list" position="attributes">
+                <attribute name="open_form_view">1</attribute>
+            </xpath>
+            <field name="vctr_total" position="after">
+                <field name="insurance"/><field name="visa"/><field name="permit"/><field name="flight"/>
+                <field name="gratuity"/><field name="budget_days"/><field name="budget_hours"/>
+                <field name="loaded_cost"/><field name="daily_cost"/><field name="labour_rate"/>
+            </field>
+            <xpath expr="//sheet/notebook" position="inside">
+                <page string="HR Requests" groups="hr.group_hr_user"><field name="services" readonly="1"/></page>
+                <page string="Employment History" groups="hr.group_hr_user">
+                    <field name="people_history"><list editable="top"><field name="date"/><field name="name"/><field name="note"/><field name="create_uid" readonly="1"/></list></field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+    <record id="category" model="ir.ui.view">
+        <field name="name">Required roles</field><field name="model">vctr.category</field>
+        <field name="inherit_id" ref="heta_employee.category_list"/>
+        <field name="arch" type="xml"><field name="required" position="after"><field name="job_ids" widget="many2many_tags"/></field></field>
+    </record>
+    <record id="document" model="ir.ui.view">
+        <field name="name">Renewal details</field><field name="model">vctr.document</field>
+        <field name="inherit_id" ref="heta_employee.doc_form"/>
+        <field name="arch" type="xml"><field name="expiry" position="after"><field name="sponsor"/><field name="renewal_cost"/></field></field>
+    </record>
+    <record id="labour_list" model="ir.ui.view">
+        <field name="name">Labour allocations</field><field name="model">vctr.labour</field>
+        <field name="arch" type="xml"><list>
+            <field name="date"/><field name="stage" widget="badge"/><field name="project_id"/><field name="order_id"/>
+            <field name="team"/><field name="employee_id"/><field name="supplier_id"/><field name="workers"/>
+            <field name="hours"/><field name="rate"/><field name="total" sum="Total"/>
+        </list></field>
+    </record>
+    <record id="labour_form" model="ir.ui.view">
+        <field name="name">Labour allocation</field><field name="model">vctr.labour</field>
+        <field name="arch" type="xml"><form><sheet><group>
+            <group><field name="company_id" readonly="id"/><field name="date"/><field name="stage"/>
+                <field name="project_id" required="stage == 'actual'"/><field name="order_id"/></group>
+            <group><field name="employee_id" readonly="id" invisible="supplier_id"/>
+                <field name="supplier_id" readonly="id" invisible="employee_id"/>
+                <field name="workers" readonly="employee_id"/><field name="hours"/>
+                <field name="rate" readonly="id or employee_id" invisible="employee_id and not id"/>
+                <field name="total" invisible="employee_id and not id"/>
+                <span colspan="2" invisible="not employee_id or id">Saving copies the hourly cost from Compensation.</span>
+            </group>
+        </group></sheet></form></field>
+    </record>
+    <record id="labour" model="ir.actions.act_window">
+        <field name="name">Labour Allocations</field><field name="res_model">vctr.labour</field>
+        <field name="view_mode">list,pivot,form</field>
+        <field name="context">{'group_by': ['company_id', 'stage']}</field>
+    </record>
+    <record id="project_labour" model="ir.ui.view">
+        <field name="name">Project labour</field><field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="arch" type="xml"><xpath expr="//div[@name='button_box']" position="inside">
+            <button name="action_labour" type="object" groups="hr.group_hr_manager" class="oe_stat_button" icon="fa-clock-o" string="Labour"/>
+        </xpath></field>
+    </record>
+    <record id="quote_labour" model="ir.ui.view">
+        <field name="name">Quotation labour</field><field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml"><xpath expr="//div[@name='button_box']" position="inside">
+            <button name="action_labour" type="object" groups="hr.group_hr_manager" class="oe_stat_button" icon="fa-clock-o" string="Labour"/>
+        </xpath></field>
+    </record>
+    <record id="request_list" model="ir.ui.view">
+        <field name="name">HR services</field><field name="model">vctr.service</field>
+        <field name="arch" type="xml"><list><field name="date"/><field name="employee_id"/><field name="kind"/>
+            <field name="name"/><field name="state" widget="badge" decoration-success="state == 'approved'" decoration-warning="state == 'pending'"/></list></field>
+    </record>
+    <record id="request_form" model="ir.ui.view">
+        <field name="name">HR service</field><field name="model">vctr.service</field>
+        <field name="arch" type="xml"><form><header>
+            <button name="action_submit" type="object" string="Submit for approval" class="btn-primary" invisible="state not in ('draft','returned')"/>
+            <button name="action_submit" type="object" string="Refresh approval route" invisible="state != 'pending'"/>
+            <field name="state" widget="statusbar"/>
+        </header><sheet>
+            <group><field name="employee_id" readonly="1"/><field name="kind"/><field name="name"/>
+                <field name="date"/><field name="amount"/><field name="hours" invisible="kind != 'overtime'"/>
+                <field name="details"/><field name="decision_note" invisible="not decision_note"/></group>
+            <p>Submission requires an enabled HR service approval workflow. Approval records a decision only.</p>
+        </sheet></form></field>
+    </record>
+    <record id="requests" model="ir.actions.act_window">
+        <field name="name">HR Requests</field><field name="res_model">vctr.service</field><field name="view_mode">list,form</field>
+    </record>
+    <record id="own" model="ir.actions.act_window">
+        <field name="name">My Requests</field><field name="res_model">vctr.service</field><field name="view_mode">list,form</field>
+        <field name="domain">[('employee_id.user_id','=',uid)]</field>
+    </record>
+    <record id="assets" model="ir.actions.act_window">
+        <field name="name">My Assets</field><field name="res_model">vctr.task</field><field name="view_mode">list,form</field>
+        <field name="domain">[('employee_id.user_id','=',uid),('phase','=','asset')]</field>
+        <field name="context">{'create': False}</field>
+    </record>
+    <record id="dashboard" model="ir.ui.view">
+        <field name="name">Workforce overview</field><field name="model">res.company</field>
+        <field name="priority">999</field>
+        <field name="arch" type="xml"><form create="0" edit="0" delete="0"><sheet>
+            <h1><field name="name"/></h1><field name="people_summary" widget="html" readonly="1"/>
+            <button type="action" name="%(heta_employee.action_dashboard)d" string="Employees" class="btn-primary"/>
+            <button type="action" name="%(heta_employee.action_document)d" string="Documents"/>
+            <button type="action" name="%(requests)d" string="Requests"/>
+            <button type="action" name="%(labour)d" string="Labour" groups="hr.group_hr_manager"/>
+        </sheet></form></field>
+    </record>
+    <record id="overview" model="ir.actions.server">
+        <field name="name">Workforce Overview</field><field name="model_id" ref="base.model_res_company"/>
+        <field name="group_ids" eval="[(4, ref('hr.group_hr_user'))]"/>
+        <field name="state">code</field><field name="code">action = dict(type='ir.actions.act_window', name='Workforce Overview', res_model='res.company', views=[(env.ref('heta_people.dashboard').id,'form')], res_id=env.company.id)</field>
+    </record>
+    <menuitem id="overview_menu" parent="heta_employee.menu_people" action="overview" groups="hr.group_hr_user" sequence="0"/>
+    <menuitem id="labour_menu" parent="heta_employee.menu_people" action="labour" groups="hr.group_hr_manager" sequence="2"/>
+    <menuitem id="request_menu" parent="heta_employee.menu_people" action="requests" groups="hr.group_hr_user" sequence="3"/>
+    <menuitem id="my" name="My HR" parent="hr.menu_hr_root" groups="base.group_user" sequence="34"/>
+    <menuitem id="own_menu" parent="my" action="own"/>
+    <menuitem id="asset_menu" parent="my" action="assets"/>
+    <menuitem id="leave_menu" parent="my" action="hr_holidays.hr_leave_action_my"/>
+    <menuitem id="allocation_menu" parent="my" action="hr_holidays.hr_leave_allocation_action_my"/>
+    <menuitem id="expense_menu" parent="my" action="hr_expense.hr_expense_actions_my_all"/>
+    <menuitem id="attendance_menu" parent="my" action="hr_attendance.hr_attendance_my_action"/>
+    <record id="custody_form" model="ir.ui.view">
+        <field name="name">Lifecycle and custody</field><field name="model">vctr.task</field>
+        <field name="arch" type="xml"><form><sheet>
+            <group><group><field name="employee_id"/><field name="phase"/><field name="name"/>
+                <field name="equipment_id" invisible="phase != 'asset'"/></group>
+                <group><field name="owner_id"/><field name="deadline"/><field name="done"/></group></group>
+            <group invisible="phase != 'asset'">
+                <group string="Handover"><field name="issued_on"/><field name="replacement_cost"/>
+                    <field name="condition_out"/><field name="issued_photo" widget="image"/>
+                    <field name="receipt" widget="signature"/></group>
+                <group string="Return"><field name="returned_on"/><field name="condition_in"/>
+                    <field name="return_photo" widget="image"/></group>
+            </group>
+        </sheet></form></field>
+    </record>
+    <record id="ocr" model="ir.ui.view">
+        <field name="name">Extract document details</field><field name="model">vctr.document</field>
+        <field name="inherit_id" ref="heta_employee.doc_form"/>
+        <field name="arch" type="xml"><button name="action_preview" position="after">
+            <button name="action_scan" string="Read document" type="object" invisible="not id or not parent.active"/>
+        </button></field>
+    </record>
+    <record id="review_scan" model="ir.ui.view">
+        <field name="name">Confirm document details</field><field name="model">vctr.scan</field>
+        <field name="arch" type="xml"><form>
+            <p>Check the first two pages against the original. Filled fields replace existing details. Blank fields keep them.</p>
+            <group><field name="file_id" invisible="1"/><field name="number"/><field name="issued"/><field name="expiry"/>
+                <field name="text" readonly="1"/></group>
+            <footer><button name="action_apply" type="object" class="btn-primary" string="Apply reviewed details"/>
+                <button special="cancel" string="Cancel"/></footer>
+        </form></field>
+    </record>
+</odoo>

@@ -1,8 +1,0 @@
-<odoo>
-    <record id="explorer" model="ir.actions.client">
-        <field name="name">Documents</field>
-        <field name="tag">vctr_documents.drive</field>
-        <field name="path">vctr-documents</field>
-    </record>
-    <menuitem id="documents" name="Documents" groups="base.group_user" action="explorer" sequence="25"/>
-</odoo>

@@ -1,0 +1,113 @@
+<odoo>
+    <record id="role_list" model="ir.ui.view">
+        <field name="name">vctr.role.list</field>
+        <field name="model">vctr.role</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="priority"/>
+                <field name="name"/>
+                <field name="employee_ids" widget="many2many_tags"/>
+                <field name="revision"/>
+                <field name="status" widget="badge" decoration-success="status == 'live'" decoration-warning="status != 'live'"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="role_form" model="ir.ui.view">
+        <field name="name">vctr.role.form</field>
+        <field name="model">vctr.role</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_preview" type="object" class="btn-primary" string="Preview changes"/>
+                    <button name="action_fill" type="object" string="Add installed modules"/>
+                    <button name="action_assign" type="object" string="Assign to employee" invisible="not revision"/>
+                    <field name="status" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" placeholder="Board Member"/></h1></div>
+                    <group>
+                        <group><field name="company_id" readonly="id"/><field name="priority"/></group>
+                        <group><field name="revision"/><field name="employee_ids" widget="many2many_tags"/></group>
+                    </group>
+                    <div class="alert alert-info" role="alert">
+                        Saving edits the draft. Preview and apply to update everyone assigned this role.
+                        Lower priority numbers win. Individual overrides take precedence.
+                    </div>
+                    <separator string="Module permissions"/>
+                    <p class="text-muted">Choose a native role to grant access. Uncheck permissions to restrict it.
+                        Select approval groups to include the employee in their workflows. HR and Time Off roles may grant access to confidential records.</p>
+                    <field name="line_ids" context="{'default_company_id':company_id}">
+                        <list editable="bottom">
+                            <field name="module" readonly="id"/>
+                            <field name="role" string="Odoo role"/>
+                            <field name="view_ok"/><field name="create_ok"/><field name="edit_ok"/>
+                            <field name="delete_ok"/><field name="export_ok"/><field name="scope"/>
+                            <field name="approve_ok"/>
+                            <field name="mode" string="Approval limit"/>
+                            <field name="currency_id" column_invisible="True"/>
+                            <field name="amount" readonly="mode != 'limited'"/>
+                            <field name="group_ids" string="Approval groups" widget="many2many_tags"
+                                   domain="[('company_id','=',parent.company_id),('module','=',module)]"
+                                   options="{'no_create':True}"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="edit_roles" model="ir.ui.view">
+        <field name="name">vctr.role.edit.form</field>
+        <field name="model">vctr.role.edit</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="employee_id" options="{'no_create':True}" readonly="context.get('default_employee_id')" force_save="1"/>
+                    <field name="company_id" invisible="1"/>
+                    <field name="role_ids" widget="many2many_tags" options="{'no_create':True}"
+                           domain="[('company_id','=',company_id), ('revision','>',0)]"/>
+                </group>
+                <p>Choose every role this employee should keep. Remove a tag to unassign a role. Only published versions apply.</p>
+                <footer>
+                    <button name="action_preview" string="Preview changes" type="object" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="preview_roles" model="ir.ui.view">
+        <field name="name">vctr.role.preview.form</field>
+        <field name="model">vctr.role.preview</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0">
+                <separator string="Effective access changes"/>
+                <field name="summary" nolabel="1" readonly="1"/>
+                <footer>
+                    <button name="action_apply" string="Apply changes" type="object" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="employee_roles" model="ir.ui.view">
+        <field name="name">hr.employee.roles</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="heta_access.employee_membership"/>
+        <field name="arch" type="xml">
+            <field name="access_memberships" position="before">
+                <group groups="base.group_system">
+                    <field name="assigned_roles" string="Published roles" widget="many2many_tags"/>
+                    <button name="action_edit_roles" string="Manage roles" type="object" class="btn-primary" invisible="not id"/>
+                </group>
+            </field>
+        </field>
+    </record>
+    <record id="roles" model="ir.actions.act_window">
+        <field name="name">Roles</field><field name="res_model">vctr.role</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Create a role for multiple applications</p>
+            <p>Set permissions, select approval groups, then preview and publish.</p>
+        </field>
+    </record>
+    <menuitem id="menu_roles" parent="root" action="roles" sequence="4" groups="base.group_system"/>
+</odoo>

@@ -1,0 +1,58 @@
+<templates xml:space="preserve">
+    <t t-name="heta_planning.Chart">
+        <t t-set="chart" t-value="this.chart"/>
+        <div class="o_list_renderer vctr_plan">
+            <section class="p-3 pb-0">
+                <h5>All accessible tasks</h5>
+                <div class="vp_summary">
+                    <button type="button" class="text-success" t-on-click="() => this.action.doAction('heta_planning.results_early')">
+                        <b t-out="this.totals.early"/> Finished early<i class="fa fa-angle-right ms-auto"/>
+                    </button>
+                    <button type="button" class="text-primary" t-on-click="() => this.action.doAction('heta_planning.results_on_time')">
+                        <b t-out="this.totals.on_time"/> Finished on time<i class="fa fa-angle-right ms-auto"/>
+                    </button>
+                    <button type="button" class="text-danger" t-on-click="() => this.action.doAction('heta_planning.results_late')">
+                        <b t-out="this.totals.late"/> Finished late<i class="fa fa-angle-right ms-auto"/>
+                    </button>
+                    <button type="button" class="text-warning" t-on-click="() => this.action.doAction('heta_planning.results_overdue')">
+                        <b t-out="this.totals.overdue"/> Open and overdue<i class="fa fa-angle-right ms-auto"/>
+                    </button>
+                </div>
+            </section>
+            <div class="d-flex align-items-center gap-2 flex-wrap p-3">
+                <button class="btn btn-secondary" t-on-click="() => this.move(-14)" aria-label="Previous fortnight">‹</button>
+                <button class="btn btn-secondary" t-on-click="this.today">Today</button>
+                <button class="btn btn-secondary" t-on-click="() => this.move(14)" aria-label="Next fortnight">›</button>
+                <strong t-out="chart.title"/>
+            </div>
+            <div class="overflow-auto">
+                <div class="vp_grid">
+                    <strong class="vp_info">Open task / Employee</strong>
+                    <div t-foreach="chart.days" t-as="day" t-key="day.toISODate()" class="vp_day"
+                         t-att-class="{vp_today: day.equals(chart.today)}">
+                        <span t-out="day.toFormat('ccc')"/><br/><b t-out="day.day"/>
+                    </div>
+                </div>
+                <button t-foreach="chart.rows" t-as="row" t-key="row.record.id" class="vp_grid"
+                        t-on-click="() => this.props.openRecord(row.record)">
+                    <t t-set="task" t-value="row.record.data"/>
+                    <span class="vp_info">
+                        <b class="d-block text-truncate" t-out="task.name"/>
+                        <span t-out="task.employee_id.display_name"/> · <span t-out="row.label"/>
+                        <strong t-if="row.late" class="text-danger"> · Overdue</strong>
+                        <small class="d-block text-muted" t-out="row.dates"/>
+                        <small t-if="task.predecessor_id" class="d-block text-truncate">Depends on <t t-out="task.predecessor_id.display_name"/></small>
+                    </span>
+                    <span t-foreach="chart.days" t-as="day" t-key="day.toISODate()" class="vp_day"
+                          t-att-class="{vp_today: day.equals(chart.today), vp_weekend: day.weekday > 5}"
+                          t-att-style="'grid-column:' + (day_index + 2)"/>
+                    <span t-if="row.end > row.left" t-attf-class="vp_bar vp_{{row.late ? 'late' : task.state}}"
+                          t-att-style="'grid-column:' + (row.left + 2) + '/' + (row.end + 2)"
+                          t-att-title="row.dates" t-out="task.name"/>
+                    <span t-else="" class="vp_out" t-out="row.end &lt;= 0 ? '← Earlier' : 'Later →'"/>
+                </button>
+            </div>
+            <p t-if="!chart.rows.length" class="text-center p-5">No matching tasks. Use New to schedule work.</p>
+        </div>
+    </t>
+</templates>

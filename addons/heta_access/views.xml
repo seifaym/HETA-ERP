@@ -1,0 +1,253 @@
+<odoo>
+    <record id="group_list" model="ir.ui.view">
+        <field name="name">vctr.group.list</field><field name="model">vctr.group</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="priority"/><field name="name"/><field name="module"/><field name="method"/>
+                <field name="mode"/><field name="amount"/><field name="role"/><field name="scope"/>
+                <field name="self_ok"/><field name="escalation"/><field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="member_list" model="ir.ui.view">
+        <field name="name">vctr.member.list</field><field name="model">vctr.member</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="not enabled">
+                <field name="sequence"/><field name="employee_id"/><field name="group_id"/>
+                <field name="module"/><field name="mode"/><field name="amount"/><field name="self_rule"/>
+                <field name="source_ids" widget="many2many_tags"/><field name="custom"/><field name="delegate_id"/><field name="enabled"/>
+            </list>
+        </field>
+    </record>
+    <record id="member_form" model="ir.ui.view">
+        <field name="name">vctr.member.form</field><field name="model">vctr.member</field>
+        <field name="arch" type="xml">
+            <form duplicate="0"><sheet>
+                <group>
+                    <group string="Membership">
+                        <field name="company_id" readonly="id" groups="base.group_multi_company"/>
+                        <field name="group_id" readonly="id" options="{'no_quick_create':True}"/>
+                        <field name="employee_id" readonly="id" options="{'no_create':True}"/>
+                        <field name="user_id" invisible="not id"/>
+                        <field name="source_ids" widget="many2many_tags" invisible="not id"/>
+                        <field name="role_only" invisible="1"/>
+                        <button type="object" name="action_keep" string="Keep membership independently" invisible="not role_only or not enabled"/>
+                        <field name="enabled"/><field name="sequence"/>
+                    </group>
+                    <group string="Approval authority">
+                        <field name="mode"/><field name="currency_id" invisible="1"/>
+                        <field name="amount" invisible="mode != 'limited'"/><field name="self_rule"/>
+                    </group>
+                </group>
+                <group string="Temporary delegation">
+                    <field name="delegate_id" options="{'no_create':True}"/>
+                    <field name="start" invisible="not delegate_id"/><field name="end" invisible="not delegate_id"/>
+                </group>
+                <group><field name="custom"/></group>
+                <group invisible="not custom" string="Individual permissions">
+                    <group><field name="role"/><field name="scope"/><field name="approve_ok"/></group>
+                    <group><field name="view_ok"/><field name="create_ok"/><field name="edit_ok"/>
+                        <field name="delete_ok"/><field name="export_ok"/></group>
+                </group>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="group_form" model="ir.ui.view">
+        <field name="name">vctr.group.form</field><field name="model">vctr.group</field>
+        <field name="arch" type="xml">
+            <form duplicate="0"><sheet>
+                <div class="oe_title"><h1><field name="name" placeholder="Sales Managers"/></h1></div>
+                <group>
+                    <group string="Application">
+                        <field name="company_id" readonly="id"/><field name="module" readonly="id"/>
+                        <field name="priority"/><field name="method"/><field name="reminder"/>
+                    </group>
+                    <group string="Authorization">
+                        <field name="mode"/><field name="currency_id" invisible="1"/>
+                        <field name="amount" invisible="mode != 'limited'"/><field name="self_ok"/>
+                        <field name="escalation"/><field name="higher_id" domain="[('module','=',module)]" invisible="escalation != 'group'"/>
+                        <field name="manager_id" invisible="escalation != 'manager'"/>
+                    </group>
+                </group>
+                <notebook>
+                    <page string="Members">
+                        <div class="text-muted mb-2">Save the group first. Use sequence numbers for review order. Disable a membership to remove access.</div>
+                        <field name="member_ids" readonly="not id" context="{'default_group_id':id,'default_company_id':company_id}"/>
+                    </page>
+                    <page string="Permissions">
+                        <div class="alert alert-info" role="alert">The role grants native Odoo rights. Checkboxes can restrict those rights. Individual overrides take precedence, followed by the lowest priority number.</div>
+                        <group>
+                            <group><field name="role"/><field name="scope"/><field name="approve_ok"/></group>
+                            <group><field name="view_ok"/><field name="create_ok"/><field name="edit_ok"/>
+                                <field name="delete_ok"/><field name="export_ok"/></group>
+                        </group>
+                    </page>
+                    <page string="Workflows">
+                        <field name="flow_ids" readonly="not id" context="{'default_group_id':id,'default_company_id':company_id}"/>
+                    </page>
+                </notebook>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="matrix" model="ir.ui.view">
+        <field name="name">vctr.group.matrix</field><field name="model">vctr.group</field>
+        <field name="priority">50</field><field name="arch" type="xml">
+            <list editable="bottom" create="0">
+                <field name="name" readonly="1"/><field name="module" readonly="1"/><field name="priority"/>
+                <field name="role"/><field name="view_ok"/><field name="create_ok"/><field name="edit_ok"/>
+                <field name="delete_ok"/><field name="approve_ok"/><field name="export_ok"/><field name="scope"/>
+            </list>
+        </field>
+    </record>
+    <record id="employee_membership" model="ir.ui.view">
+        <field name="name">hr.employee.approval.groups</field><field name="model">hr.employee</field>
+        <field name="inherit_id" ref="heta_employee.employee_profile"/>
+        <field name="arch" type="xml">
+            <field name="vctr_matrix" position="before">
+                <separator string="Approval groups" groups="base.group_system"/>
+                <field name="access_memberships" groups="base.group_system" context="{'default_employee_id':id,'default_company_id':company_id}"/>
+                <separator string="Position and individual authority"/>
+            </field>
+        </field>
+    </record>
+    <record id="flow_list" model="ir.ui.view">
+        <field name="name">vctr.flow.list</field><field name="model">vctr.flow</field>
+        <field name="arch" type="xml"><list decoration-muted="not enabled">
+            <field name="module"/><field name="event"/><field name="group_id"/><field name="company_id"/><field name="enabled"/>
+        </list></field>
+    </record>
+    <record id="flow_form" model="ir.ui.view">
+        <field name="name">vctr.flow.form</field><field name="model">vctr.flow</field>
+        <field name="arch" type="xml"><form><sheet><group>
+            <field name="company_id" readonly="id"/><field name="group_id" readonly="id"/>
+            <field name="module"/><field name="event"/><field name="enabled"/>
+        </group><div class="text-muted">A transaction rule overrides the application default. Discounts, below-cost quotes and sales cancellations require explicit rules.</div></sheet></form></field>
+    </record>
+    <record id="case_list" model="ir.ui.view">
+        <field name="name">vctr.case.list</field><field name="model">vctr.case</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="overdue" decoration-muted="state == 'superseded'" create="0">
+                <field name="create_date"/><field name="name"/><field name="requester_id"/>
+                <field name="waiting_ids" widget="many2many_tags"/><field name="currency_id" column_invisible="True"/>
+                <field name="amount" sum="Total"/><field name="escalated"/><field name="overdue"/>
+                <field name="state" widget="badge" decoration-success="state=='approved'" decoration-warning="state=='pending'" decoration-danger="state=='rejected'"/>
+            </list>
+        </field>
+    </record>
+    <record id="case_form" model="ir.ui.view">
+        <field name="name">vctr.case.form</field><field name="model">vctr.case</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0"><header>
+                <field name="can_act" invisible="1"/>
+                <button type="object" name="action_approve" string="Approve" class="btn-primary" invisible="not can_act" confirm="Approve this transaction?"/>
+                <button type="object" name="action_return" string="Return for correction" invisible="not can_act"/>
+                <button type="object" name="action_reject" string="Reject" invisible="not can_act"/>
+                <button type="object" name="action_withdraw" string="Withdraw" confirm="Withdraw this pending review?" invisible="state != 'pending' or requester_id != uid" groups="!base.group_system"/>
+                <button type="object" name="action_withdraw" string="Withdraw" confirm="Withdraw this pending review?" invisible="state != 'pending'" groups="base.group_system"/>
+                <button type="object" name="action_document" string="Open transaction"/>
+                <field name="state" widget="statusbar"/>
+            </header><sheet>
+                <h1><field name="name"/></h1>
+                <group>
+                    <group><field name="company_id"/><field name="requester_id"/><field name="method"/>
+                    <field name="group_id" groups="base.group_system"/><field name="amount"/><field name="currency_id" invisible="1"/></group>
+                    <group><field name="waiting_ids" widget="many2many_tags"/><field name="escalated"/>
+                    <field name="next_reminder"/><field name="overdue"/></group>
+                </group>
+                <separator string="Decision history"/><field name="history"/>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="case_search" model="ir.ui.view">
+        <field name="name">vctr.case.search</field><field name="model">vctr.case</field>
+        <field name="arch" type="xml"><search>
+            <field name="name"/><field name="event"/><field name="requester_id"/>
+            <filter name="mine" string="Waiting for me" domain="[('waiting_ids','in',[uid])]"/>
+            <separator/>
+            <filter name="pending" string="Pending" domain="[('state','=','pending')]"/>
+            <filter name="approved" string="Approved" domain="[('state','=','approved')]"/>
+            <filter name="rejected" string="Rejected" domain="[('state','=','rejected')]"/>
+            <filter name="returned" string="Returned" domain="[('state','=','returned')]"/>
+            <separator/>
+            <filter name="late" string="Overdue" domain="[('overdue','=',True)]"/>
+            <filter name="escalated" string="Escalated" domain="[('escalated','=',True)]"/>
+            <filter name="status" string="Status" context="{'group_by':'state'}"/>
+            <filter name="type" string="Transaction type" context="{'group_by':'event'}"/>
+        </search></field>
+    </record>
+    <record id="case_pivot" model="ir.ui.view">
+        <field name="name">vctr.case.pivot</field><field name="model">vctr.case</field>
+        <field name="arch" type="xml"><pivot>
+            <field name="company_id" type="row"/><field name="event" type="row"/>
+            <field name="state" type="col"/><field name="amount" type="measure"/>
+        </pivot></field>
+    </record>
+    <record id="submit_form" model="ir.ui.view">
+        <field name="name">vctr.submit.form</field><field name="model">vctr.submit</field>
+        <field name="arch" type="xml"><form><group><field name="event"/></group>
+            <footer><button name="action_submit" type="object" string="Submit" class="btn-primary"/><button special="cancel" string="Cancel"/></footer>
+        </form></field>
+    </record>
+    <record id="reason_form" model="ir.ui.view">
+        <field name="name">vctr.reason.form</field><field name="model">vctr.reason</field>
+        <field name="arch" type="xml"><form><group>
+            <field name="case_id" readonly="1" force_save="1"/><field name="decision" readonly="1" force_save="1"/><field name="reason"/>
+        </group><footer><button name="action_apply" type="object" string="Confirm" class="btn-primary"/><button special="cancel" string="Cancel"/></footer></form></field>
+    </record>
+    <record id="audit_list" model="ir.ui.view">
+        <field name="name">vctr.audit.list</field><field name="model">vctr.audit</field>
+        <field name="arch" type="xml"><list><field name="create_date"/><field name="user_id"/><field name="name"/><field name="details"/></list></field>
+    </record>
+    <record id="reminders" model="ir.cron">
+        <field name="name">HETA approval reminders</field>
+        <field name="model_id" ref="model_vctr_case"/><field name="state">code</field>
+        <field name="code">model._reminders()</field><field name="interval_number">15</field>
+        <field name="interval_type">minutes</field><field name="user_id" ref="base.user_root"/>
+    </record>
+    <menuitem id="root" name="Access &amp; Approvals" sequence="9" web_icon="heta_access,static/description/icon.svg" groups="base.group_user"/>
+    <record id="dashboard" model="ir.actions.act_window">
+        <field name="name">Approval dashboard</field><field name="res_model">vctr.case</field>
+        <field name="view_mode">list,form,pivot,graph</field><field name="context">{'search_default_status':1}</field>
+    </record>
+    <menuitem id="menu_dashboard" parent="root" action="dashboard" sequence="1" groups="base.group_user"/>
+    <record id="inbox" model="ir.actions.act_window">
+        <field name="name">Waiting for me</field><field name="res_model">vctr.case</field>
+        <field name="view_mode">list,form,pivot,graph</field><field name="domain">[('waiting_ids','in',[uid])]</field>
+    </record>
+    <menuitem id="menu_inbox" parent="root" action="inbox" sequence="2" groups="base.group_user"/>
+    <record id="history" model="ir.actions.act_window">
+        <field name="name">Approval history</field><field name="res_model">vctr.case</field>
+        <field name="view_mode">list,form,pivot,graph</field><field name="domain">[('state','!=','pending')]</field>
+    </record>
+    <menuitem id="menu_history" parent="root" action="history" sequence="3" groups="base.group_user"/>
+    <record id="groups" model="ir.actions.act_window">
+        <field name="name">Approval groups</field><field name="res_model">vctr.group</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_groups" parent="root" action="groups" sequence="4" groups="base.group_system"/>
+    <record id="members" model="ir.actions.act_window">
+        <field name="name">Employee permissions</field><field name="res_model">vctr.member</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_members" parent="root" action="members" sequence="5" groups="base.group_system"/>
+    <record id="rights" model="ir.actions.act_window">
+        <field name="name">Authority matrix</field><field name="res_model">vctr.group</field>
+        <field name="view_mode">list,form</field><field name="view_id" ref="matrix"/>
+    </record>
+    <menuitem id="menu_rights" parent="root" action="rights" sequence="6" groups="base.group_system"/>
+    <record id="flows" model="ir.actions.act_window">
+        <field name="name">Approval workflows</field><field name="res_model">vctr.flow</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_flows" parent="root" action="flows" sequence="7" groups="base.group_system"/>
+    <record id="delegations" model="ir.actions.act_window">
+        <field name="name">Delegations</field><field name="res_model">vctr.member</field>
+        <field name="view_mode">list,form</field><field name="domain">[('delegate_id','!=',False)]</field>
+    </record>
+    <menuitem id="menu_delegations" parent="root" action="delegations" sequence="8" groups="base.group_system"/>
+    <record id="log" model="ir.actions.act_window">
+        <field name="name">Audit log</field><field name="res_model">vctr.audit</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_log" parent="root" action="log" sequence="9" groups="base.group_system"/>
+</odoo>
