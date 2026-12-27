@@ -1,0 +1,33 @@
+<t t-name="heta.rise_invoice">
+  <div class="header" style="border-bottom:2px solid #102137;padding-bottom:10px;color:#102137">
+    <div style="float:right;text-align:right;white-space:nowrap;width:65%;font-size:23px;font-weight:bold;border-bottom:2px solid #D65A1F" t-out="layout_document_title"/>
+    <img t-att-src="image_data_uri(company.logo)" style="height:64px" alt="HETA"/>
+  </div>
+  <div class="article rise" t-att-data-oe-model="o._name" t-att-data-oe-id="o.id" t-att-data-oe-lang="o.env.context.get('lang')">
+    <style>
+.rise{color:#102137;font-size:13px}
+.rise .labelrise,.rise #informations strong{color:#b74714;text-transform:uppercase;font-size:11px;letter-spacing:1px}
+.rise #informations{background:#eaf0f4;border-left:4px solid #D65A1F;padding:12px 4px;margin:18px 0}
+.rise .o_main_table thead th{background:#102137!important;color:white!important;padding:10px 6px}
+.rise .o_main_table tbody td,.rise #total td{border-bottom:1px solid #dbe3eb!important;padding:8px 5px}
+.rise #total tr:last-child td{background:#faece5!important;color:#b74714!important;font-weight:bold}
+</style>
+    <div class="row mt-3 mb-3">
+      <div class="col-6">
+        <strong class="labelrise">From</strong>
+        <div>
+          <b t-field="company.name"/>
+        </div>
+        <div t-field="company.company_details"/>
+        <div t-if="forced_vat" t-out="forced_vat"/>
+      </div>
+      <div class="col-6">
+        <strong class="labelrise">Bill to</strong>
+        <div t-out="address"/>
+        <div t-if="information_block" t-out="information_block"/>
+      </div>
+    </div>
+    <t t-out="0"/>
+  </div>
+  <div class="footer" style="border-top:1px solid #D65A1F;color:#102137;font-size:11px;padding-top:6px"><div t-field="company.report_footer"/><span style="float:right"><span t-field="company.city"/> &#183; <span class="page"/> / <span class="topage"/></span>Higher Expectations. Total Assurance.</div>
+</t>

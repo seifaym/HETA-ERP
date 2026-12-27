@@ -1,0 +1,5 @@
+<data>
+  <xpath expr="//t[@t-if='company.external_report_layout_id']" position="attributes">
+    <attribute name="t-call">{{'heta.rise_invoice' if company.id == 1 and o and o._name == 'account.move' and o.move_type == 'out_invoice' else company.external_report_layout_id.sudo().key}}</attribute>
+  </xpath>
+</data>

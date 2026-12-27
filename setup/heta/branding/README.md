@@ -1,0 +1,1 @@
+From the repository root, run `./odoo-bin shell -c odoo.conf -d heta_erp --no-http < setup/heta/branding/install.py` in the Odoo Python environment. This replaces the HETA main company logo and colors and creates or updates the customer invoice layout. Reapply after restoring an unbranded database.
