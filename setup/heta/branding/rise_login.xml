@@ -1,0 +1,6 @@
+<data>
+  <xpath expr="//img[contains(@t-attf-src,'company_logo')]" position="attributes">
+    <attribute name="t-attf-src">/heta_sale_approval/static/img/HETA_Primary.svg</attribute>
+    <attribute name="style">width:280px;max-width:100%;height:auto</attribute>
+  </xpath>
+</data>

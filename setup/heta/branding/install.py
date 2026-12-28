@@ -15,7 +15,7 @@ company.write({
 })
 
 views = env['ir.ui.view']
-for name, parent in [('rise_invoice', False), ('rise_binding', env.ref('web.external_layout'))]:
+for name, parent in [('rise_login', env.ref('web.login_layout')), ('rise_invoice', False), ('rise_binding', env.ref('web.external_layout'))]:
     key = 'heta.' + name
     view = views.search([('key', '=', key)])
     values = {
