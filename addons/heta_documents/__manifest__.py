@@ -1,6 +1,6 @@
 {
     "name": "HETA Documents",
-    "version": "1.0",
+    "version": "1.5",
     "license": "LGPL-3",
     "author": "HETA",
     "depends": ["heta_access", "web"],

@@ -15,7 +15,8 @@ class Documents extends Component {
         this.notify = useService("notification");
         this.s = proxy({ rows: [], parent: 0, mode: "Home", query: "", grid: true,
             selected: 0, panel: "", busy: false });
-        this.tabs = {Home: "home", Recent: "clock-o", Favorites: "star", Trash: "trash"};
+        this.tabs = {Home: "home", Recent: "clock-o", Favorites: "star", Expiry: "calendar", Trash: "trash"};
+        this.buckets = ["All dated files", "Expired", "Expiring soon", "Valid"];
         onWillStart(() => this.refresh());
     }
 
@@ -44,11 +45,22 @@ class Documents extends Component {
         return parts;
     }
 
+    bucket(row) {
+        return row.days < 0 ? "Expired" : row.days <= 30 ? "Expiring soon" : "Valid";
+    }
+
+    get dated() {
+        return this.s.rows.filter(r => !r.trash && r.expiry);
+    }
+
     get visible() {
         const s = this.s;
         const q = s.query.trim().toLowerCase();
         let rows = s.rows.filter(r => r.trash === (s.mode === "Trash"));
-        if (s.mode === "Favorites") {
+        if (s.mode === "Expiry") {
+            rows = this.dated.filter(r => !s.bucket || this.bucket(r) === s.bucket)
+                .sort((a, b) => a.days - b.days);
+        } else if (s.mode === "Favorites") {
             rows = rows.filter(r => r.star);
         } else if (s.mode === "Recent") {
             rows = rows.filter(r => !r.folder).sort((a,b) => b.date.localeCompare(a.date));
@@ -59,7 +71,7 @@ class Documents extends Component {
     }
 
     go(parent = 0, mode = "Home") {
-        Object.assign(this.s, { parent, mode, query: "", selected: 0, panel: "" });
+        Object.assign(this.s, { parent, mode, bucket: "", query: "", selected: 0, panel: "" });
     }
 
     url(row, version = row.version) {
@@ -130,8 +142,45 @@ class Documents extends Component {
         s.panel = op;
     }
 
-    submit() {
+    askExpiry(row, uploading = false) {
+        Object.assign(this.s, {row, panel: "Expiry date", choice: !uploading && !row.expiry ? "yes" : "", value: row.expiry || "", uploading});
+    }
+
+    closePanel() {
+        this.s.panel = "";
+        this.resolveExpiry?.(null);
+        this.resolveExpiry = null;
+    }
+
+    readFile(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result.split(",")[1]);
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(file);
+        });
+    }
+
+    async submit(form) {
         const s = this.s;
+        if (s.panel === "Expiry date") {
+            const data = s.choice === "yes" ? s.value : false;
+            if (!s.uploading) {
+                if (!s.row.expiry) {
+                    return this.change("set_expiry", s.row.id, {expiry: data});
+                }
+                const file = form.elements.replacement.files[0];
+                if (!file?.size || file.size > 25 * 1024 * 1024) {
+                    this.notify.add("Choose a nonempty document up to 25 MB.", {type: "warning"});
+                    return;
+                }
+                const key = s.row.id;
+                return this.change("set_expiry", key, {expiry: data, data: await this.readFile(file)});
+            }
+            this.resolveExpiry(data);
+            this.closePanel();
+            return;
+        }
         if (s.panel === "permissions") {
             return this.change("share", s.row.id, {data: s.restricted ? s.grants : null});
         }
@@ -151,7 +200,7 @@ class Documents extends Component {
 
     async upload(files, key = 0) {
         const parent = this.s.parent;
-        if (this.s.busy || (!key && (!this.canAdd || !parent))) {
+        if (this.s.busy || this.s.panel || (!key && (!this.canAdd || !parent))) {
             return;
         }
         this.s.busy = true;
@@ -161,13 +210,18 @@ class Documents extends Component {
                     this.notify.add(file.name + " must be nonempty and at most 25 MB.", {type:"warning"});
                     continue;
                 }
-                const data = await new Promise((resolve, reject) => {
-                    const reader = new FileReader();
-                    reader.onload = () => resolve(reader.result.split(",")[1]);
-                    reader.onerror = () => reject(reader.error);
-                    reader.readAsDataURL(file);
-                });
-                await call(key ? "replace" : "upload", {key, parent, name: file.name, data});
+                let expiry;
+                if (!key) {
+                    expiry = await new Promise(resolve => {
+                        this.resolveExpiry = resolve;
+                        this.askExpiry({name: file.name}, true);
+                    });
+                    if (expiry === null) {
+                        continue;
+                    }
+                }
+                const data = await this.readFile(file);
+                await call(key ? "replace" : "upload", {key, parent, name: file.name, data, expiry});
             }
         } finally {
             this.s.busy = false;

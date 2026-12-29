@@ -6,6 +6,7 @@ from odoo.exceptions import AccessError, UserError
 from odoo.http import request
 from odoo.tools.mimetypes import guess_mimetype
 
+
 VIEW, ADD, EDIT, MANAGE = range(1, 5)
 LIMIT = 25 * 1024 * 1024
 PREVIEW = {"application/pdf", "image/png", "image/jpeg", "image/gif", "image/webp"}
@@ -59,6 +60,8 @@ class Version(models.Model):
     data = fields.Binary(required=True)
     size = fields.Integer()
     mime = fields.Char()
+    # Keep legacy unpublished files out of version history and downloads.
+    staged = fields.Boolean()
 
 
 def clean(name):
@@ -116,16 +119,21 @@ class Drive:
 
     def listing(self):
         rows = []
+        today = fields.Date.context_today(self.items.with_context(tz="Asia/Dubai"))
         for item in self.items.search([("company_id", "=", self.company.id)]):
             level, hidden = self.access(item)
             parent_level, parent_hidden = self.access(item.parent_id)
             if not level or parent_hidden or (hidden and level < EDIT):
                 continue
             v = item.current_id
+            owned = item.create_uid.id == self.uid
             rows.append(dict(id=item.id, name=item.name, folder=item.folder,
                              parent=(item.parent_id.id or 0) if parent_level else 0,
                              level=level, trash=hidden, star=self.uid in item.stars.ids,
                              tags=item.tags or "", owner=item.create_uid.name,
+                             days=(item.expiry - today).days if item.expiry else None,
+                             expiry=item.expiry and str(item.expiry),
+                             owned=owned,
                              date=str(v.create_date if v else item.create_date),
                              size=v.size or 0, version=v.id, preview=v.mime in PREVIEW))
         return dict(rows=rows, admin=self.admin, company=self.company.name)
@@ -140,7 +148,7 @@ class Drive:
             choices[f"r{role.id}"] = f"Role · {role.name}"
         return choices
 
-    def upload(self, item, data):
+    def upload(self, item, data, require_new=False):
         try:
             if not isinstance(data, str) or not data or len(data) > (LIMIT + 2) // 3 * 4:
                 raise ValueError
@@ -149,11 +157,15 @@ class Drive:
                 raise ValueError
         except (binascii.Error, ValueError):
             raise UserError("Choose a nonempty file up to 25 MB.") from None
+        if require_new and item.current_id.size == len(raw) and item.current_id.data.content == raw:
+            raise UserError("Choose a new document. This file matches the current version.")
         item.current_id = self.versions.create(dict(
             item_id=item.id, data=data, size=len(raw), mime=guess_mimetype(raw),
         ))
 
-    def execute(self, op, key=0, parent=0, name="", data=None):
+    def execute(self, op, key=0, parent=0, name="", data=None, expiry=None):
+        from .expiry import parse_expiry
+
         if op == "list":
             return self.listing()
         if op in ("folder", "upload"):
@@ -162,10 +174,25 @@ class Drive:
                 raise UserError("Create a shared folder first.")
             item = self.items.create(dict(name=clean(name), parent_id=dest.id,
                                           company_id=self.company.id, folder=op == "folder",
-                                          restricted=not dest))
+                                          restricted=not dest,
+                                          expiry=parse_expiry(expiry) if op == "upload" else False))
             if op == "upload":
                 self.upload(item, data)
             return item.id
+
+        if op == "set_expiry":
+            item = self.require(key)
+            if item.folder or item.create_uid.id != self.uid:
+                raise AccessError("Only the file owner can edit its expiry date.")
+            value = parse_expiry(expiry)
+            if item.expiry == value:
+                raise UserError("Choose a different expiry date or use New version to replace only the file.")
+            if item.expiry:
+                self.upload(item, data, require_new=True)
+            elif data is not None:
+                raise UserError("Refresh Documents before adding the first expiry date.")
+            item.write({"expiry": value, "reminders": {}})
+            return True
 
         item = self.require(key, VIEW if op in ("star", "history") else EDIT, op == "restore")
         if op == "star":
@@ -173,7 +200,7 @@ class Drive:
         elif op == "history" and not item.folder:
             return [dict(id=v.id, date=str(v.create_date), author=v.create_uid.name,
                          size=v.size, preview=v.mime in PREVIEW)
-                    for v in self.versions.search([("item_id", "=", key)])]
+                    for v in self.versions.search([("item_id", "=", key), ("staged", "=", False)])]
         elif op == "replace" and not item.folder:
             self.upload(item, data)
         elif op == "rename":
@@ -220,8 +247,8 @@ class Documents(http.Controller):
         return Drive(request.env)
 
     @http.route("/vctr/documents", type="jsonrpc", auth="user", methods=["POST"])
-    def action(self, op, company=None, key=0, parent=0, name="", data=None):
-        return self._drive(company).execute(op, key, parent, name, data)
+    def action(self, op, company=None, key=0, parent=0, name="", data=None, expiry=None):
+        return self._drive(company).execute(op, key, parent, name, data, expiry)
 
     @http.route("/vctr/documents/<int:key>/<int:revision>", type="http", auth="user")
     def download(self, key, revision, preview=False, company=None, **kwargs):
@@ -229,6 +256,8 @@ class Documents(http.Controller):
         item = drive.require(key)
         v = drive.versions.browse(revision).exists()
         if not v or v.item_id != item:
+            raise request.not_found()
+        if v.staged:
             raise request.not_found()
         inline = preview and v.mime in PREVIEW
         stream = v.env["ir.binary"]._get_stream_from(

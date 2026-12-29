@@ -5,4 +5,12 @@
         <field name="path">heta-documents</field>
     </record>
     <menuitem id="documents" name="Documents" groups="base.group_user" action="explorer" sequence="25"/>
+    <record id="cron_expiry" model="ir.cron">
+        <field name="name">Documents: expiry reminders</field>
+        <field name="model_id" ref="model_vctr_document_item"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_expiry()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">hours</field>
+    </record>
 </odoo>

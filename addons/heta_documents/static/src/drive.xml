@@ -29,6 +29,17 @@
      <button class="btn btn-link p-0 fs-4" t-on-click="() => this.go(part.id)" t-out="part.name"/>
     </t>
    </h4>
+   <div t-if="s.mode === 'Expiry'" class="mb-4">
+    <div class="d-flex flex-wrap gap-2">
+     <button t-foreach="this.buckets" t-as="b" t-key="b" class="btn text-start flex-grow-1 p-3 border"
+       t-att-class="(s.bucket || this.buckets[0]) === b ? 'btn-primary' : 'btn-secondary'"
+       t-on-click="() => s.bucket = b_index ? b : ''">
+      <span class="d-block fw-bold fs-3" t-out="this.dated.filter(r => !b_index || this.bucket(r) === b).length"/>
+      <t t-out="b"/>
+     </button>
+    </div>
+    <div class="small text-muted mt-2">Expiring soon includes today and the next 30 days. Counts cover all accessible dated files.</div>
+   </div>
    <t t-set="rows" t-value="this.visible"/>
    <div t-if="!rows.length" class="text-center py-5 text-muted">
     <i class="fa fa-folder-open-o fa-3x mb-3"/><h4>No items here</h4>
@@ -45,6 +56,11 @@
       <button t-if="!r.trash" class="btn ms-auto p-1" title="Favorite" t-on-click="() => this.change('star', r.id)"><i t-att-class="r.star ? 'fa fa-star text-warning' : 'fa fa-star-o'"/></button>
      </div>
      <div class="small text-muted my-2"><t t-out="r.owner"/> · <t t-out="r.date.slice(0,10)"/> <t t-if="!r.folder"> · <t t-out="this.size(r.size)"/></t></div>
+     <div t-if="!r.folder and !r.trash" class="mb-2 small">
+      <span t-if="r.expiry" class="badge me-1" t-att-class="r.days &lt; 0 ? 'text-bg-danger' : r.days &lt;= 30 ? 'text-bg-warning' : 'text-bg-success'" t-out="this.bucket(r)"/>
+      <span t-out="r.expiry ? 'Expires ' + r.expiry : 'No expiry date'"/>
+      <button t-if="r.owned" class="btn btn-link btn-sm" t-on-click="() => this.askExpiry(r)" t-out="r.expiry ? 'Edit expiry' : 'Add expiry'"/>
+     </div>
      <div t-if="r.tags" class="mb-2" t-out="r.tags"/>
      <div class="d-flex gap-2 flex-wrap">
       <button t-if="r.trash" class="btn btn-secondary btn-sm" t-on-click="() => this.change('restore',r.id)">Restore</button>
@@ -63,13 +79,29 @@
    </div>
   </main>
   <div t-if="s.panel" class="overlay">
-   <form class="bg-view rounded p-4 shadow" t-on-submit.prevent="() => this.submit()">
+   <form class="bg-view rounded p-4 shadow" t-on-submit.prevent="ev => this.submit(ev.currentTarget)">
     <h4 class="text-capitalize" t-out="s.panel === 'folder' ? 'New folder' : s.panel"/>
     <p t-if="s.row" t-out="s.row.name"/>
     <div t-if="s.panel === 'unavailable'">
      <p>Preview is unavailable for this format. Download the file to open it in its desktop app.</p>
      <a class="btn btn-primary" t-att-href="this.url(s.row)">Download</a>
     </div>
+    <t t-elif="s.panel === 'Expiry date'">
+     <label t-if="s.uploading or s.row.expiry" class="w-100">Does this document expire?
+      <select class="form-select my-2" required="required" t-on-change="ev => s.choice = ev.target.value">
+       <option value="">Select Yes or No</option>
+       <option value="yes">Yes</option>
+       <option value="no">No</option>
+      </select>
+     </label>
+     <label t-if="s.choice === 'yes'" class="w-100">Expiry date
+      <input class="form-control" type="date" required="required" t-att-value="s.value" t-on-input="ev => s.value = ev.target.value"/>
+     </label>
+     <label t-if="!s.uploading and s.row.expiry" class="w-100 mt-3">New document (required, up to 25 MB)
+      <input class="form-control my-1" type="file" name="replacement" required="required"/>
+      <small class="text-muted">Saving replaces the current file and updates its expiry. The previous file stays in Versions.</small>
+     </label>
+    </t>
     <t t-elif="s.panel === 'permissions'">
      <label t-if="!s.root"><input type="checkbox" t-att-checked="s.restricted" t-on-change="ev => s.restricted = ev.target.checked"/> Replace inherited permissions</label>
      <div t-if="s.restricted">
@@ -97,8 +129,8 @@
     </t>
     <input t-else="" class="form-control" t-att-value="s.value" t-on-input="ev => s.value = ev.target.value" t-att-required="s.panel !== 'tags'" maxlength="240"/>
     <footer class="mt-3 d-flex gap-2 justify-content-end">
-     <button type="button" class="btn btn-secondary" t-on-click="() => s.panel = ''">Close</button>
-     <button t-if="s.panel !== 'history' and s.panel !== 'unavailable'" type="submit" class="btn btn-primary" t-out="s.panel === 'trash' ? 'Move to trash' : 'Save'"/>
+     <button type="button" class="btn btn-secondary" t-on-click="() => this.closePanel()">Close</button>
+     <button t-if="s.panel !== 'history' and s.panel !== 'unavailable'" type="submit" class="btn btn-primary" t-out="s.panel === 'trash' ? 'Move to trash' : s.panel === 'Expiry date' and s.uploading ? 'Upload' : 'Save'"/>
     </footer>
    </form>
   </div>
