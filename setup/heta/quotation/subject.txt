@@ -1,0 +1,1 @@
+{{ ('Quotation %s | HETA Energy Services' % object.name) if object.state in ('draft','sent') else ('%s Order %s %s' % (object.company_id.name, object.name or 'n/a', ('(' + object.client_order_ref + ')') if object.client_order_ref else '')) }}
