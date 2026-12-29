@@ -1,0 +1,48 @@
+<odoo>
+    <record id="quotation_attention_form" model="ir.ui.view">
+        <field name="name">sale.order.form.quotation.attention</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='partner_details']/field[@name='partner_id']" position="after">
+                <label for="x_heta_attention_contact_id" string="Attention"
+                       invisible="company_id != 1 or state not in ('draft', 'sent')"/>
+                <div class="d-flex gap-2 align-items-baseline" invisible="company_id != 1 or state not in ('draft', 'sent')">
+                    <field name="x_heta_attention_contact_id" placeholder="Select contact"
+                           domain="[('is_company', '=', False), ('type', '=', 'contact')]"
+                           options="{'no_create': True}" invisible="x_heta_attention_name"/>
+                    <span class="text-muted" invisible="x_heta_attention_contact_id or x_heta_attention_name">or</span>
+                    <field name="x_heta_attention_name" placeholder="Type a name"
+                           invisible="x_heta_attention_contact_id"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+    <template id="quotation_attention_line" inherit_id="base.contact_name">
+        <xpath expr="//div[@t-if]" position="after">
+            <div t-if="options.get('heta_attention')" class="text-break">
+                <strong>Attention:</strong> <span t-out="options['heta_attention']"/>
+            </div>
+        </xpath>
+    </template>
+    <template id="quotation_pdf" inherit_id="sale.report_saleorder_document">
+        <xpath expr="//t[@t-set='address']" position="before">
+            <xpath expr="//t[@t-set='is_proforma']" position="move"/>
+            <t t-set="heta_quote" t-value="doc.company_id.id == 1 and doc.state in ('draft', 'sent') and not is_proforma"/>
+        </xpath>
+        <xpath expr="//t[@t-set='address']/div[@t-field='doc.partner_id']" position="attributes">
+            <attribute name="t-options-heta_attention">heta_quote and (doc.x_heta_attention_contact_id.name or (doc.x_heta_attention_name or '').strip())</attribute>
+        </xpath>
+        <xpath expr="//t[@t-call='web.external_layout']" position="before">
+            <t t-if="heta_quote">
+                <t t-set="quotation_heading" t-value="layout_document_title"/>
+                <t t-set="layout_document_title">
+                    <span class="d-block text-center" t-out="quotation_heading"/>
+                </t>
+            </t>
+        </xpath>
+        <xpath expr="//t[@t-call='web.external_layout']" position="attributes">
+            <attribute name="custom_layout_address">heta_quote</attribute>
+        </xpath>
+    </template>
+</odoo>

@@ -22,6 +22,9 @@ TERMS = {
 class SaleOrder(models.Model):
     _inherit = "sale.order"
 
+    x_heta_attention_contact_id = fields.Many2one("res.partner", string="Attention contact", copy=False)
+    x_heta_attention_name = fields.Char(string="Attention name", copy=False)
+
     vctr_stage = fields.Selection([
         ("draft", "Draft"),
         ("quote_review", "Quotation review"),
